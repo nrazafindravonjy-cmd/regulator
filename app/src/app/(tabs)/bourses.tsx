@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { Button, C, Card, Chip, H2, P, formatDate, today } from '../../components/ui';
+import { Linking, Pressable, Text, View } from 'react-native';
+import { Button, C, Card, Chip, Label, P, Pill, Screen, StatRow, formatDate, today } from '../../components/ui';
 import { COUNTRY_PACKS } from '../../content';
 import { FUNDING_TYPES, FundingType } from '../../content/funding';
 import { useFunding } from '../../lib/funding';
@@ -18,6 +18,8 @@ function Directory() {
   const [malagasy, setMalagasy] = useState(false);
   const [cotutelle, setCotutelle] = useState(profile?.mode === 'cotutelle');
   const [onlyMine, setOnlyMine] = useState(mine.length > 0);
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilters = [country !== 'tous', type !== 'tous', malagasy, cotutelle, onlyMine].filter(Boolean).length;
 
   const list = useMemo(
     () =>
@@ -35,15 +37,19 @@ function Directory() {
 
   return (
     <>
-      <Card style={{ backgroundColor: C.warnSoft, borderColor: C.warnSoft }}>
+      <Card style={{ backgroundColor: C.primarySoft }}>
         <P>Programmes réels, sans montants ni dates précises car ils changent chaque année : vérifie toujours sur le site officiel. Ton école doctorale reste la première source d’information.{updatedAt ? ` Répertoire mis à jour le ${new Date(updatedAt).toLocaleDateString('fr-FR')}.` : ''}</P>
       </Card>
-      <P muted>Pays de la thèse</P>
+      <Card style={{ paddingVertical: showFilters ? 20 : 14 }}>
+        <Label action={showFilters ? 'Fermer' : 'Modifier'} onAction={() => setShowFilters(!showFilters)}>{`Filtres${activeFilters ? ` · ${activeFilters}` : ''} · ${list.length} résultat${list.length > 1 ? 's' : ''}`}</Label>
+        {showFilters ? (
+          <>
+      <Text style={{ fontSize: 13, color: C.muted, marginBottom: 8 }}>Pays de la thèse</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         <Chip label="Tous" active={country === 'tous'} onPress={() => setCountry('tous')} />
         {(Object.keys(COUNTRY_PACKS) as Country[]).map((c) => <Chip key={c} label={COUNTRY_PACKS[c].label} active={country === c} onPress={() => setCountry(c)} />)}
       </View>
-      <P muted>Type</P>
+      <Text style={{ fontSize: 13, color: C.muted, marginVertical: 8 }}>Type</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         <Chip label="Tous" active={type === 'tous'} onPress={() => setType('tous')} />
         {(Object.keys(FUNDING_TYPES) as FundingType[]).map((t) => <Chip key={t} label={FUNDING_TYPES[t]} active={type === t} onPress={() => setType(t)} />)}
@@ -53,15 +59,18 @@ function Directory() {
         <Chip label="Ouvert aux Malgaches" active={malagasy} onPress={() => setMalagasy(!malagasy)} />
         <Chip label="Pour cotutelle" active={cotutelle} onPress={() => setCotutelle(!cotutelle)} />
       </View>
-      <P muted style={{ marginVertical: 6 }}>{list.length} résultat(s)</P>
+          </>
+        ) : null}
+      </Card>
       {list.map((f) => {
         const followed = applications.find((a) => a.fundingId === f.id);
         return (
           <Card key={f.id}>
-            <Text style={{ fontSize: 12, color: C.primary, fontWeight: '600' }}>
+            <Text style={{ fontSize: 12, color: C.muted, fontWeight: '600', letterSpacing: 1.2, textTransform: 'uppercase' }}>
               {FUNDING_TYPES[f.type]} · {f.studyIn === 'tous' ? 'Tous pays' : f.studyIn.map((c) => COUNTRY_PACKS[c].label).join(', ')}
             </Text>
-            <Text style={{ fontSize: 16, fontWeight: '700', color: C.text, marginTop: 4 }}>{f.name}</Text>
+            <Text style={{ fontSize: 18, fontWeight: '600', color: C.text, marginTop: 6, letterSpacing: -0.3 }}>{f.name}</Text>
+            {followed ? <View style={{ marginTop: 6 }}><Pill label="Suivie" /></View> : null}
             <P muted>{f.organization}</P>
             <P style={{ marginTop: 6 }}>{f.description}</P>
             <P style={{ marginTop: 6 }}><Text style={{ fontWeight: '600' }}>Pour qui : </Text>{f.eligibility}</P>
@@ -91,8 +100,14 @@ function Directory() {
 function MyApplications() {
   const { applications, saveApplication } = useStore();
   const t = today();
+  const count = (st: string[]) => applications.filter((a) => st.includes(a.status)).length;
   return (
     <>
+      <StatRow items={[
+        { value: count(['a_preparer', 'en_cours']), label: 'en préparation' },
+        { value: count(['soumise']), label: 'soumises' },
+        { value: count(['acceptee']), label: 'acceptées' },
+      ]} />
       <Button title="+ Ajouter une candidature libre" onPress={() => { const a = newApplication(); saveApplication(a); router.push(`/candidature/${a.id}`); }} />
       {applications.length === 0 ? <Card><P muted>Aucune candidature suivie. Ajoute des programmes depuis le répertoire ou une candidature libre (bourse trouvée ailleurs).</P></Card> : null}
       {applications.map((a) => {
@@ -100,7 +115,7 @@ function MyApplications() {
         const late = a.deadline && a.deadline < t && (a.status === 'a_preparer' || a.status === 'en_cours');
         return (
           <Pressable key={a.id} onPress={() => router.push(`/candidature/${a.id}`)}>
-            <Card style={late ? { borderColor: C.danger } : undefined}>
+            <Card style={late ? { borderWidth: 1, borderColor: C.danger } : undefined}>
               <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontSize: 13, color: a.status === 'acceptee' ? C.success : a.status === 'refusee' ? C.danger : C.warn, fontWeight: '600' }}>{APPLICATION_STATUS[a.status]}</Text>
                 {a.deadline ? <Text style={{ fontSize: 13, color: late ? C.danger : C.primary }}>Limite : {formatDate(a.deadline)}</Text> : null}
@@ -118,14 +133,14 @@ function MyApplications() {
 
 export default function Bourses() {
   const [tab, setTab] = useState<'repertoire' | 'mes'>('repertoire');
+  const { applications } = useStore();
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
+    <Screen title="Bourses" subtitle={`Répertoire et ${applications.length} candidature${applications.length > 1 ? 's' : ''} suivie${applications.length > 1 ? 's' : ''}`}>
       <View style={{ flexDirection: 'row', marginBottom: 8 }}>
         <Chip label="Répertoire" active={tab === 'repertoire'} onPress={() => setTab('repertoire')} />
         <Chip label="Mes candidatures" active={tab === 'mes'} onPress={() => setTab('mes')} />
       </View>
       {tab === 'repertoire' ? <Directory /> : <MyApplications />}
-      <H2> </H2>
-    </ScrollView>
+    </Screen>
   );
 }

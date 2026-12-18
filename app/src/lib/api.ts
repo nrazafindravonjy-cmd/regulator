@@ -1,4 +1,11 @@
-import * as SecureStore from 'expo-secure-store';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Secure from 'expo-secure-store';
+import { Platform } from 'react-native';
+
+// Le stockage sécurisé n’existe pas sur le web : on se rabat alors sur le stockage local.
+const SecureStore = Platform.OS === 'web'
+  ? { getItemAsync: AsyncStorage.getItem, setItemAsync: AsyncStorage.setItem, deleteItemAsync: AsyncStorage.removeItem }
+  : Secure;
 import { SyncRecord } from './types';
 
 const DEFAULT_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';

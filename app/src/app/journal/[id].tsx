@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
-import { Button, Chip, Field, isValidDate, today } from '../../components/ui';
+import { Alert, View } from 'react-native';
+import { Button, Chip, Field, Screen, isValidDate, today } from '../../components/ui';
 import { newId } from '../../lib/id';
 import { useStore } from '../../lib/store';
 import { JOURNAL_KINDS, JournalEntry } from '../../lib/types';
@@ -13,7 +13,7 @@ export default function JournalEntryScreen() {
   const [e, setE] = useState<JournalEntry>(existing ?? { id: newId(), date: today(), kind: 'reunion', title: '', body: '' });
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
+    <Screen back title={existing ? 'Entrée' : 'Nouvelle'} subtitle="Journal de thèse">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
         {(Object.keys(JOURNAL_KINDS) as JournalEntry['kind'][]).map((k) => (
           <Chip key={k} label={JOURNAL_KINDS[k]} active={e.kind === k} onPress={() => setE({ ...e, kind: k })} />
@@ -40,6 +40,6 @@ export default function JournalEntryScreen() {
           ])}
         />
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }

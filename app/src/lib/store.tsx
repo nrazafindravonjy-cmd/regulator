@@ -185,7 +185,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return added;
     },
     applySuggestedDates: () => {
-      const todo = steps.filter((s) => !s.dueDate && s.suggestedDate && !s.hidden && s.status !== 'done');
+      const now = new Date().toISOString().slice(0, 10);
+      // Les dates suggérées déjà passées (étapes d’avant le début) ne sont pas reportées : elles apparaîtraient en retard.
+      const todo = steps.filter((s) => !s.dueDate && s.suggestedDate && s.suggestedDate >= now && !s.hidden && s.status !== 'done');
       write(todo.map((s) => ({ id: s.id, kind: 'step' as const, data: { ...s, dueDate: s.suggestedDate } })));
       return todo.length;
     },

@@ -88,7 +88,7 @@ export function templateFor(cfg: JourneyConfig): StepTemplate[] {
   // Rang de chaque étape = position relative dans l’ordre de chaque pays (la plus précoce l’emporte).
   // Les étapes de cotutelle ou de transfert passent en tête de leur phase.
   const rank = (k: string) => {
-    if (k.startsWith('cot-') || k.startsWith('tr-')) return -1;
+    if (k in MOBILITY_RANK) return MOBILITY_RANK[k];
     if (mode === 'transfert' && a.steps.some((x) => x.key === k)) return -0.5; // étapes déjà vécues dans le pays de départ
     const r = [a, b].map((p) => p.order.indexOf(k) / p.order.length).filter((x) => x >= 0);
     return r.length ? Math.min(...r) : 2;
@@ -100,6 +100,13 @@ export function templateFor(cfg: JourneyConfig): StepTemplate[] {
         [...transfertSteps(a.country, b.country), ...fromPack(a, (s) => s.phase === 'preparation'), ...commonSteps, ...fromPack(b)];
   return list.map((t, i) => ({ t, i })).sort((x, y) => rank(x.t.key) - rank(y.t.key) || x.i - y.i).map(({ t }) => t);
 }
+
+/** Position des étapes de cotutelle et de transfert dans leur phase (0 = début, 1 = fin). */
+const MOBILITY_RANK: Record<string, number> = {
+  'tr-decision': -1, 'tr-dossier': -0.9, 'tr-cloture': -1,
+  'cot-montage': 0.06, 'cot-convention': 0.07, 'cot-double-inscription': 0.2,
+  'cot-coordination': 0.21, 'cot-mobilite': 0.4, 'cot-soutenance': -1,
+};
 
 const byOrder = (order: string[]) => (x: StepTemplate, y: StepTemplate) => {
   const i = order.indexOf(x.key), j = order.indexOf(y.key);

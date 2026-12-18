@@ -86,6 +86,8 @@ export type Profile = {
   id: 'profile';
   /** Pays principal ; en transfert, pays de départ. */
   country: Country;
+  /** Nom affiché (facultatif). */
+  name?: string;
   mode?: MobilityMode;
   /** Pays partenaire (cotutelle) ou pays d’arrivée (transfert). */
   partnerCountry?: Country | null;

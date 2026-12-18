@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Linking, ScrollView, Share } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Alert, Linking, Share, Text, View } from 'react-native';
 import { JourneyPicker } from '../../components/JourneyPicker';
-import { Button, C, Card, Field, H2, P, isValidDate } from '../../components/ui';
+import { Button, C, Card, Field, Label, P, Pill, Row, Screen, StatRow, isValidDate, shortDate } from '../../components/ui';
 import { describeJourney } from '../../content';
 import * as api from '../../lib/api';
 import { exportAll, exportYear } from '../../lib/export';
@@ -16,6 +17,7 @@ export default function ProfilScreen() {
   const { profile, steps, journal, applications, saveProfile, updateJourney, applySuggestedDates, sync, syncing, lastSyncError, logout, wipeLocal } = store;
   const [p, setP] = useState<Profile | null>(profile);
   const [editJourney, setEditJourney] = useState(false);
+  const [editThesis, setEditThesis] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [pwd, setPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
@@ -29,7 +31,11 @@ export default function ProfilScreen() {
     // Une nouvelle date de début recalcule les échéances suggérées.
     if (p.startDate !== profile.startDate && isValidDate(p.startDate)) updateJourney(p);
     else saveProfile(p);
+    setEditThesis(false);
   };
+  const initials = (profile.name || 'Moi').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const days = Math.max(0, Math.floor((Date.now() - new Date(profile.startDate).getTime()) / 86400000));
+  const doneTasks = steps.flatMap((s) => s.tasks).filter((t) => t.done).length;
 
   const runAccount = async () => {
     setBusy(true);
@@ -56,72 +62,104 @@ export default function ProfilScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-      <Card>
-        <P muted>Parcours</P>
-        <P style={{ fontWeight: '700' }}>{describeJourney(profile)}</P>
-        <Button kind="secondary" small title={editJourney ? 'Annuler' : 'Changer : cotutelle, transfert, pays'} onPress={() => { setP(profile); setEditJourney(!editJourney); }} />
+    <Screen title="Profil" subtitle={`${profile.name || 'Doctorant·e'} · thèse débutée le ${shortDate(profile.startDate)}`}>
+      <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <LinearGradient colors={[C.primary, '#9C8CFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: '#fff', fontSize: 24, fontWeight: '600' }}>{initials}</Text>
+        </LinearGradient>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.5 }} numberOfLines={1}>{profile.name || 'Ajoute ton nom'}</Text>
+          <Text style={{ fontSize: 14, color: C.muted, marginVertical: 4 }} numberOfLines={1}>{[profile.discipline, profile.institution].filter(Boolean).join(' · ') || 'Discipline · établissement'}</Text>
+          <Pill label={describeJourney(profile)} />
+        </View>
       </Card>
-      {editJourney ? (
-        <>
-          <JourneyPicker
-            country={p.country}
-            mode={p.mode ?? 'simple'}
-            partner={p.partnerCountry ?? null}
-            onChange={(v) => setP({ ...p, country: v.country, mode: v.mode, partnerCountry: v.partner })}
-          />
-          <Button
-            title="Mettre à jour mon parcours"
-            onPress={() => {
-              const added = updateJourney(p);
-              setEditJourney(false);
-              Alert.alert('Parcours mis à jour', `${added} étape(s) ajoutée(s). Tes étapes existantes, notes et tâches sont conservées ; masque celles qui ne te concernent plus via « Modifier ».`);
-            }}
-          />
-        </>
-      ) : null}
 
-      <H2>Ma thèse</H2>
-      <Field label="Titre provisoire" value={p.thesisTitle} onChangeText={set('thesisTitle')} multiline />
-      <Field label="Discipline" value={p.discipline} onChangeText={set('discipline')} />
-      <Field label="Établissement" value={p.institution} onChangeText={set('institution')} />
-      <Field label="École doctorale ou programme" value={p.doctoralSchool} onChangeText={set('doctoralSchool')} />
-      <Field label="Direction de thèse" value={p.supervisor} onChangeText={set('supervisor')} />
-      <Field label="Date de début" value={p.startDate} onChangeText={set('startDate')} placeholder="AAAA-MM-JJ" hint="Sert à calculer les échéances suggérées." />
-      <H2>Règlement de mon établissement</H2>
-      <Field
-        value={p.generalRegulation}
-        onChangeText={set('generalRegulation')}
-        multiline
-        placeholder="Durée, formations exigées, publications requises, calendrier des réinscriptions, contacts de l’ED…"
-        hint="Règles générales. Les règles propres à une étape se notent dans l’étape elle-même."
-      />
-      <Button title="Enregistrer" onPress={save} disabled={!dirty || !isValidDate(p.startDate)} />
+      <StatRow items={[
+        { value: days, label: 'jours de thèse' },
+        { value: doneTasks, label: 'tâches faites' },
+        { value: applications.length, label: 'dossiers' },
+      ]} />
 
-      <H2>Échéances</H2>
       <Card>
+        <Label action={editThesis ? 'Annuler' : 'Modifier'} onAction={() => { setP(profile); setEditThesis(!editThesis); }}>Ma thèse</Label>
+        {editThesis ? (
+          <>
+            <Field label="Mon nom" value={p.name ?? ''} onChangeText={set('name')} />
+            <Field label="Titre provisoire" value={p.thesisTitle} onChangeText={set('thesisTitle')} multiline />
+            <Field label="Discipline" value={p.discipline} onChangeText={set('discipline')} />
+            <Field label="Établissement" value={p.institution} onChangeText={set('institution')} />
+            <Field label="École doctorale ou programme" value={p.doctoralSchool} onChangeText={set('doctoralSchool')} />
+            <Field label="Direction de thèse" value={p.supervisor} onChangeText={set('supervisor')} />
+            <Field label="Date de début" value={p.startDate} onChangeText={set('startDate')} placeholder="AAAA-MM-JJ" hint="Sert à calculer les échéances suggérées." />
+            <Field
+              label="Règlement de mon établissement"
+              value={p.generalRegulation}
+              onChangeText={set('generalRegulation')}
+              multiline
+              placeholder="Durée, formations exigées, publications requises, calendrier des réinscriptions, contacts de l’ED…"
+              hint="Règles générales. Les règles propres à une étape se notent dans l’étape."
+            />
+            <Button title="Enregistrer" onPress={save} disabled={!dirty || !isValidDate(p.startDate)} />
+          </>
+        ) : (
+          <>
+            <Row label="Titre" value={profile.thesisTitle || '—'} />
+            <Row label="École doctorale" value={profile.doctoralSchool || '—'} />
+            <Row label="Direction" value={profile.supervisor || '—'} />
+            <Row label="Début" value={shortDate(profile.startDate)} />
+            <Row label="Règlement" value={profile.generalRegulation ? 'Noté' : '—'} last />
+          </>
+        )}
+      </Card>
+
+      <Card>
+        <Label action={editJourney ? 'Annuler' : 'Changer'} onAction={() => { setP(profile); setEditJourney(!editJourney); }}>Parcours</Label>
+        {editJourney ? (
+          <>
+            <JourneyPicker
+              country={p.country}
+              mode={p.mode ?? 'simple'}
+              partner={p.partnerCountry ?? null}
+              onChange={(v) => setP({ ...p, country: v.country, mode: v.mode, partnerCountry: v.partner })}
+            />
+            <Button
+              title="Mettre à jour mon parcours"
+              onPress={() => {
+                const added = updateJourney(p);
+                setEditJourney(false);
+                Alert.alert('Parcours mis à jour', `${added} étape(s) ajoutée(s). Tes étapes existantes, notes et tâches sont conservées ; masque celles qui ne te concernent plus via « Modifier ».`);
+              }}
+            />
+          </>
+        ) : (
+          <Row label="Type" value={describeJourney(profile)} last />
+        )}
+      </Card>
+
+      <Card>
+        <Label>Échéances</Label>
         <P muted>Chaque étape a une échéance indicative calculée à partir de ta date de début et de la durée habituelle du doctorat. Tu peux les reporter toutes d’un coup comme échéances réelles, puis les ajuster une par une.</P>
         <Button kind="secondary" small title="Appliquer les échéances suggérées" onPress={() => {
           const n = applySuggestedDates();
-          Alert.alert('Échéances appliquées', `${n} étape(s) ont reçu une échéance. Les étapes qui avaient déjà une date n’ont pas été modifiées.`);
+          Alert.alert('Échéances appliquées', `${n} étape(s) ont reçu une échéance. Les étapes déjà datées, terminées, ou dont la date suggérée est passée n’ont pas été modifiées.`);
         }} />
       </Card>
 
-      <H2>Exporter</H2>
       <Card>
+        <Label>Exporter</Label>
         <P muted>Texte à copier dans un e-mail, un document ou un rapport annuel.</P>
         <Button kind="secondary" small title="Bilan des 12 derniers mois" onPress={() => Share.share({ message: exportYear(profile, steps, journal) })} />
         <Button kind="secondary" small title="Tout mon parcours" onPress={() => Share.share({ message: exportAll(profile, steps, journal, applications) })} />
       </Card>
 
-      <H2>Synchronisation</H2>
       <Card>
+        <Label>Synchronisation</Label>
         <P muted>{syncing ? 'Synchronisation en cours…' : lastSyncError ? `Dernière erreur : ${lastSyncError}` : 'Tes données sont synchronisées automatiquement.'}</P>
         <Button kind="secondary" small title="Synchroniser maintenant" onPress={sync} disabled={syncing} />
       </Card>
 
-      <H2>Compte</H2>
       <Card>
+        <Label>Compte</Label>
         {pending ? (
           <>
             <Field label={pending === 'password' ? 'Mot de passe actuel' : 'Mot de passe'} value={pwd} onChangeText={setPwd} secureTextEntry />
@@ -137,9 +175,9 @@ export default function ProfilScreen() {
           </>
         ) : (
           <>
-            <Button kind="secondary" small title="Changer mon mot de passe" onPress={() => setPending('password')} />
-            <Button kind="secondary" small title="Nouveau code de récupération" onPress={() => setPending('recovery')} />
-            <Button kind="secondary" small title="Politique de confidentialité" onPress={async () => Linking.openURL(await api.privacyUrl())} />
+            <Row label="Changer mon mot de passe" onPress={() => setPending('password')} />
+            <Row label="Nouveau code de récupération" onPress={() => setPending('recovery')} />
+            <Row label="Politique de confidentialité" onPress={async () => Linking.openURL(await api.privacyUrl())} last />
             <Button kind="danger" small title="Supprimer mon compte" onPress={() => setPending('delete')} />
           </>
         )}
@@ -157,6 +195,6 @@ export default function ProfilScreen() {
       <P muted style={{ textAlign: 'center', marginTop: 12, fontSize: 12 }}>
         Les contenus de l’app sont des repères généraux : le règlement de ton établissement fait toujours foi.
       </P>
-    </ScrollView>
+    </Screen>
   );
 }

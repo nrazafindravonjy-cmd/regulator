@@ -1,7 +1,7 @@
-import { Stack, router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
-import { Button, C, Card, Chip, Field, H1, H2, P, isValidDate } from '../../components/ui';
+import { Alert, Pressable, Text, View } from 'react-native';
+import { Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate } from '../../components/ui';
 import { newId } from '../../lib/id';
 import { useStore } from '../../lib/store';
 import { PHASES, Step, StepStatus, Task } from '../../lib/types';
@@ -16,7 +16,7 @@ function List({ title, items, color }: { title: string; items: string[]; color?:
   if (!items.length) return null;
   return (
     <Card>
-      <H2>{title}</H2>
+      <Label>{title}</Label>
       {items.map((it, i) => (
         <View key={i} style={{ flexDirection: 'row', marginBottom: 6 }}>
           <Text style={{ color: color ?? C.primary, marginRight: 8 }}>•</Text>
@@ -31,30 +31,23 @@ function TaskRow({ task, onChange, onDelete, editing }: { task: Task; onChange: 
   const [open, setOpen] = useState(false);
   const [due, setDue] = useState(task.dueDate ?? '');
   return (
-    <View style={{ borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 10 }}>
+    <View style={{ borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: task.done }}
-          onPress={() => onChange({ ...task, done: !task.done })}
-          style={{ width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: task.done ? C.success : C.muted, backgroundColor: task.done ? C.success : '#fff', alignItems: 'center', justifyContent: 'center', marginRight: 10, marginTop: 1 }}
-        >
-          {task.done ? <Text style={{ color: '#fff', fontWeight: '700' }}>✓</Text> : null}
-        </Pressable>
+        <View style={{ marginRight: 12, marginTop: 1 }}><Checkbox checked={task.done} onPress={() => onChange({ ...task, done: !task.done })} /></View>
         <Pressable style={{ flex: 1 }} onPress={() => setOpen(!open)}>
           <Text style={{ fontSize: 15, color: task.done ? C.muted : C.text, textDecorationLine: task.done ? 'line-through' : 'none' }}>{task.title}</Text>
           {task.dueDate ? <Text style={{ fontSize: 12, color: C.primary, marginTop: 2 }}>Échéance : {task.dueDate}</Text> : null}
-          {!open && task.details ? <Text style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Détails ▾</Text> : null}
+          {!open && task.details ? <Text style={{ fontSize: 13, color: C.primary, marginTop: 3 }}>Comment faire</Text> : null}
         </Pressable>
       </View>
       {open ? (
-        <View style={{ marginTop: 8, marginLeft: 34 }}>
+        <View style={{ marginTop: 10, marginLeft: 36 }}>
           {editing ? (
             <>
               <Field label="Intitulé" value={task.title} onChangeText={(title) => onChange({ ...task, title })} />
               <Field label="Détails" value={task.details} onChangeText={(details) => onChange({ ...task, details })} multiline />
             </>
-          ) : task.details ? <P muted>{task.details}</P> : null}
+          ) : task.details ? <P muted style={{ marginBottom: 10 }}>{task.details}</P> : null}
           <Field
             label="Échéance"
             value={due}
@@ -89,19 +82,16 @@ export default function StepScreen() {
     return () => clearTimeout(t);
   }, [draft]);
 
-  if (!draft) return <View style={{ padding: 16 }}><P>Étape introuvable.</P></View>;
+  if (!draft) return <Screen back><P>Étape introuvable.</P></Screen>;
   const set = <K extends keyof Step>(k: K, v: Step[K]) => setDraft({ ...draft, [k]: v });
   const phase = PHASES.find((p) => p.id === draft.phase)!;
   const done = draft.tasks.filter((t) => t.done).length;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-      <Stack.Screen options={{ title: phase.label, headerRight: () => (
-        <Pressable onPress={() => setEditing(!editing)}><Text style={{ color: C.primary, fontSize: 16 }}>{editing ? 'Terminer' : 'Modifier'}</Text></Pressable>
-      ) }} />
+    <Screen back right={<RoundButton icon={editing ? 'check' : 'edit'} dark={editing} label={editing ? 'Terminer' : 'Modifier'} onPress={() => setEditing(!editing)} />}>
 
       {editing ? (
-        <Card style={{ backgroundColor: C.warnSoft, borderColor: C.warnSoft }}>
+        <Card style={{ backgroundColor: C.primarySoft }}>
           <P>Mode modification : adapte le contenu à ton établissement. Les listes se saisissent avec un élément par ligne.</P>
         </Card>
       ) : null}
@@ -119,9 +109,13 @@ export default function StepScreen() {
         </>
       ) : (
         <>
-          <H1>{draft.title}</H1>
-          {draft.timing ? <P muted style={{ marginBottom: 8 }}>⏱ {draft.timing}</P> : null}
-          {draft.summary ? <P style={{ fontWeight: '600', marginBottom: 12 }}>{draft.summary}</P> : null}
+          <View style={{ paddingHorizontal: 4, marginBottom: 16 }}>
+            <Pill label={phase.label} tone="muted" />
+            <View style={{ height: 12 }} />
+            <H1>{draft.title}</H1>
+            {draft.summary ? <P muted style={{ fontSize: 16 }}>{draft.summary}</P> : null}
+            {draft.timing ? <Text style={{ fontSize: 13, color: C.primary, marginTop: 8, fontWeight: '500' }}>{draft.timing}</Text> : null}
+          </View>
         </>
       )}
 
@@ -138,7 +132,7 @@ export default function StepScreen() {
         />
         {draft.suggestedDate && draft.suggestedDate !== draft.dueDate ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <P muted style={{ flex: 1 }}>Suggérée d’après ta date de début : {draft.suggestedDate}</P>
+            <P muted style={{ flex: 1 }}>Suggérée : {shortDate(draft.suggestedDate)}</P>
             <Button small kind="secondary" title="Adopter" onPress={() => { setStepDue(draft.suggestedDate!); set('dueDate', draft.suggestedDate!); }} />
           </View>
         ) : null}
@@ -146,13 +140,13 @@ export default function StepScreen() {
 
       {!editing && draft.details ? (
         <Card>
-          <H2>Comprendre l’étape</H2>
+          <Label>Comprendre l’étape</Label>
           {draft.details.split(/\n\s*\n/).map((para, i) => <P key={i} style={{ marginBottom: 10 }}>{para}</P>)}
         </Card>
       ) : null}
 
       <Card>
-        <H2>Tâches ({done}/{draft.tasks.length})</H2>
+        <Label>Tâches ({done}/{draft.tasks.length})</Label>
         {draft.tasks.map((t) => (
           <TaskRow
             key={t.id}
@@ -171,8 +165,8 @@ export default function StepScreen() {
         </View>
       </Card>
 
-      <Card style={{ borderColor: C.primary }}>
-        <H2>Règlement de mon établissement</H2>
+      <Card style={{ borderWidth: 1.5, borderColor: C.glow }}>
+        <Label>Règlement de mon établissement</Label>
         <P muted style={{ marginBottom: 8 }}>Note ici les règles précises de ton école doctorale ou université pour cette étape : dates, documents, formulaires, contacts.</P>
         <Field value={draft.regulationNotes} onChangeText={(v) => set('regulationNotes', v)} multiline placeholder="ex. Dossier à déposer sur la plateforme avant le 30 septembre…" />
       </Card>
@@ -194,7 +188,7 @@ export default function StepScreen() {
       )}
 
       <Card>
-        <H2>Mes notes</H2>
+        <Label>Mes notes</Label>
         <Field value={draft.personalNotes} onChangeText={(v) => set('personalNotes', v)} multiline placeholder="Idées, questions pour la prochaine réunion…" />
       </Card>
 
@@ -207,6 +201,6 @@ export default function StepScreen() {
           ])} />
         </>
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }

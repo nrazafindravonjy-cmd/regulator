@@ -1,80 +1,116 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Button, C, Card, H2, P, ProgressBar, formatDate } from '../../components/ui';
+import { Icon } from '../../components/Icon';
+import { Badge, Button, C, Card, Label, P, Pill, ProgressBar, RoundButton, Screen, StatRow, shortDate } from '../../components/ui';
+import { describeJourney } from '../../content';
 import { useStore } from '../../lib/store';
 import { PHASES, Step } from '../../lib/types';
 
-const STATUS = {
-  todo: { label: 'À faire', color: C.muted, bg: C.border },
-  in_progress: { label: 'En cours', color: C.warn, bg: C.warnSoft },
-  done: { label: 'Terminé', color: C.success, bg: C.successSoft },
-};
-
-function StepRow({ step }: { step: Step }) {
+function StepLine({ step, last }: { step: Step; last: boolean }) {
   const done = step.tasks.filter((t) => t.done).length;
-  const st = STATUS[step.status];
+  const date = step.dueDate ?? step.suggestedDate;
+  const color = step.status === 'done' ? C.primary : step.status === 'in_progress' ? C.warn : C.faint;
   return (
-    <Pressable onPress={() => router.push(`/step/${step.id}`)}>
-      <Card style={{ opacity: step.hidden ? 0.5 : 1 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Text style={{ fontSize: 16, fontWeight: '600', flex: 1, color: C.text }}>{step.title}</Text>
-          <Text style={{ fontSize: 12, color: st.color, backgroundColor: st.bg, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6, marginLeft: 8, overflow: 'hidden' }}>{st.label}</Text>
+    <Pressable onPress={() => router.push(`/step/${step.id}`)} style={({ pressed }) => ({ opacity: pressed ? 0.6 : step.hidden ? 0.45 : 1 })}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: last ? 0 : 1, borderBottomColor: C.border, gap: 12 }}>
+        <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: step.status === 'todo' ? 'transparent' : color, borderWidth: 2, borderColor: color }} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 16, color: C.text, textDecorationLine: step.status === 'done' ? 'line-through' : 'none' }}>{step.title}</Text>
+          <Text style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>
+            {done}/{step.tasks.length} tâches{date ? ` · ${step.dueDate ? '' : 'vers le '}${shortDate(date)}` : ''}{step.regulationNotes ? ' · règlement noté' : ''}
+          </Text>
         </View>
-        {step.summary ? <P muted style={{ marginTop: 4 }}>{step.summary}</P> : null}
-        <View style={{ flexDirection: 'row', marginTop: 8, gap: 12 }}>
-          <Text style={{ fontSize: 13, color: C.muted }}>{done}/{step.tasks.length} tâches</Text>
-          {step.dueDate ? (
-            <Text style={{ fontSize: 13, color: C.muted }}>Échéance : {formatDate(step.dueDate)}</Text>
-          ) : step.suggestedDate ? (
-            <Text style={{ fontSize: 13, color: C.muted, fontStyle: 'italic' }}>Vers le {formatDate(step.suggestedDate)}</Text>
-          ) : null}
-          {step.regulationNotes ? <Text style={{ fontSize: 13, color: C.primary }}>Règlement noté</Text> : null}
-        </View>
-      </Card>
+        <Icon name="chevron" size={16} color={C.faint} />
+      </View>
     </Pressable>
   );
 }
 
 export default function Parcours() {
-  const { steps, addStep } = useStore();
+  const { steps, profile, addStep } = useStore();
   const [showHidden, setShowHidden] = useState(false);
-  const visible = steps.filter((s) => showHidden || !s.hidden);
-  const active = steps.filter((s) => !s.hidden);
-  const allTasks = active.flatMap((s) => s.tasks);
-  const progress = allTasks.length ? allTasks.filter((t) => t.done).length / allTasks.length : 0;
+  const [openSituations, setOpenSituations] = useState(false);
+  const active = steps.filter((s) => !s.hidden && s.phase !== 'situations');
+  const tasks = active.flatMap((s) => s.tasks);
+  const progress = tasks.length ? tasks.filter((t) => t.done).length / tasks.length : 0;
   const current = active.find((s) => s.status === 'in_progress') ?? active.find((s) => s.status === 'todo');
+  const nextTask = current?.tasks.find((t) => !t.done);
+  const days = profile ? Math.max(0, Math.floor((Date.now() - new Date(profile.startDate).getTime()) / 86400000)) : 0;
+  const corePhases = PHASES.filter((p) => p.id !== 'situations');
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16 }}>
+    <Screen
+      title="Parcours"
+      subtitle={profile ? `${describeJourney(profile)} · depuis ${shortDate(profile.startDate)}` : undefined}
+      right={<RoundButton icon="calendar" label="Échéances" onPress={() => router.push('/echeances')} />}
+    >
       <Card>
-        <P muted>Avancement global</P>
-        <Text style={{ fontSize: 28, fontWeight: '700', color: C.text, marginVertical: 4 }}>{Math.round(progress * 100)} %</Text>
-        <ProgressBar value={progress} />
-        <P muted style={{ marginTop: 8 }}>{active.filter((s) => s.status === 'done').length} étapes terminées sur {active.length}</P>
+        <Text style={{ fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.5 }} numberOfLines={2}>{profile?.thesisTitle || 'Ma thèse'}</Text>
+        <Text style={{ fontSize: 14, color: C.muted, marginTop: 4, marginBottom: 12 }}>
+          {[profile?.discipline, profile?.institution].filter(Boolean).join(' · ') || 'Complète ton profil pour personnaliser ce résumé'}
+        </Text>
+        {current ? <Pill label={PHASES.find((p) => p.id === current.phase)!.label} /> : <Pill label="Parcours terminé" tone="dark" />}
+        <View style={{ marginTop: 16 }}><ProgressBar value={progress} /></View>
       </Card>
+
+      <StatRow items={[
+        { value: `${Math.round(progress * 100)}%`, label: 'avancement' },
+        { value: active.filter((s) => s.status === 'done').length, label: `étapes sur ${active.length}` },
+        { value: days, label: 'jours de thèse' },
+      ]} />
+
+      <Card>
+        <Label>Phases</Label>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4 }}>
+          {corePhases.map((ph, i) => {
+            const list = active.filter((s) => s.phase === ph.id);
+            const done = list.filter((s) => s.status === 'done').length;
+            return <Badge key={ph.id} value={`${i + 1}`} label={ph.label.split(' ')[0]} progress={list.length ? done / list.length : 0} />;
+          })}
+        </ScrollView>
+      </Card>
+
       {current ? (
-        <Pressable onPress={() => router.push(`/step/${current.id}`)}>
-          <Card style={{ backgroundColor: C.primarySoft, borderColor: C.primarySoft }}>
-            <P muted>Prochaine étape</P>
-            <Text style={{ fontSize: 17, fontWeight: '700', color: C.primary, marginTop: 2 }}>{current.title}</Text>
-            {current.tasks.find((t) => !t.done) ? <P style={{ marginTop: 4 }}>→ {current.tasks.find((t) => !t.done)!.title}</P> : null}
-          </Card>
-        </Pressable>
+        <Card onPress={() => router.push(`/step/${current.id}`)} style={{ backgroundColor: C.text }}>
+          <Text style={{ fontSize: 13, color: '#A9A6C9', letterSpacing: 1.6, textTransform: 'uppercase', fontWeight: '600' }}>Prochaine étape</Text>
+          <Text style={{ fontSize: 20, color: '#fff', fontWeight: '600', marginTop: 8, letterSpacing: -0.4 }}>{current.title}</Text>
+          {nextTask ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 10 }}>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.glow }} />
+              <Text style={{ color: '#E6E4F5', fontSize: 15, flex: 1 }}>{nextTask.title}</Text>
+            </View>
+          ) : null}
+        </Card>
       ) : null}
 
-      {PHASES.map((ph, i) => {
-        const list = visible.filter((s) => s.phase === ph.id);
+      {corePhases.map((ph, i) => {
+        const list = steps.filter((s) => s.phase === ph.id && (showHidden || !s.hidden));
         return (
-          <View key={ph.id} style={{ marginTop: 12 }}>
-            <H2>{i + 1}. {ph.label}</H2>
-            <P muted style={{ marginBottom: 8 }}>{ph.description}</P>
-            {list.map((s) => <StepRow key={s.id} step={s} />)}
-            <Button kind="secondary" small title="+ Ajouter une étape personnelle" onPress={() => router.push(`/step/${addStep(ph.id).id}?edit=1`)} />
+          <View key={ph.id} style={{ marginTop: 14 }}>
+            <View style={{ paddingHorizontal: 6 }}>
+              <Label action="+ Ajouter" onAction={() => router.push(`/step/${addStep(ph.id).id}?edit=1`)}>{`${i + 1} · ${ph.label}`}</Label>
+            </View>
+            <Card style={{ paddingVertical: 4 }}>
+              {list.map((s, k) => <StepLine key={s.id} step={s} last={k === list.length - 1} />)}
+              {!list.length ? <P muted style={{ paddingVertical: 14 }}>Aucune étape.</P> : null}
+            </Card>
           </View>
         );
       })}
+
+      <View style={{ marginTop: 14 }}>
+        <View style={{ paddingHorizontal: 6 }}>
+          <Label action={openSituations ? 'Masquer' : 'Afficher'} onAction={() => setOpenSituations(!openSituations)}>Situations particulières</Label>
+        </View>
+        <Card style={{ paddingVertical: openSituations ? 4 : 20 }}>
+          {openSituations
+            ? steps.filter((s) => s.phase === 'situations' && (showHidden || !s.hidden)).map((s, k, arr) => <StepLine key={s.id} step={s} last={k === arr.length - 1} />)
+            : <P muted>Interruptions, conflit avec l’encadrement, thèse par articles, thèse en travaillant, bien-être, confidentialité, enseignement, langue.</P>}
+        </Card>
+      </View>
+
       <Button kind="secondary" small title={showHidden ? 'Masquer les étapes ignorées' : 'Afficher les étapes ignorées'} onPress={() => setShowHidden(!showHidden)} />
-    </ScrollView>
+    </Screen>
   );
 }

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, ScrollView } from 'react-native';
-import { Button, Card, Field, H1, P, C } from '../components/ui';
+import { KeyboardAvoidingView, Linking, Platform } from 'react-native';
+import { Button, Card, Field, P, C, Screen } from '../components/ui';
 import { getApiUrl, privacyUrl, setApiUrl } from '../lib/api';
 import { useStore } from '../lib/store';
 
@@ -36,11 +36,7 @@ export default function Login() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
-        <H1>Thésard</H1>
-        <P muted style={{ marginBottom: 20 }}>
-          Ton compagnon de doctorat : chaque étape expliquée, tes échéances et ton journal, synchronisés sur tous tes appareils.
-        </P>
+      <Screen title="Thésard" subtitle="Chaque étape du doctorat, expliquée et suivie.">
         <Card>
           <Field label="Adresse e-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           {mode === 'reset' ? (
@@ -59,7 +55,7 @@ export default function Login() {
         <Button kind="secondary" small title={showServer ? 'Masquer le serveur' : 'Adresse du serveur'} onPress={() => setShowServer(!showServer)} />
         <Button kind="secondary" small title="Politique de confidentialité" onPress={async () => Linking.openURL(await privacyUrl())} />
         {showServer ? <Field value={url} onChangeText={setUrl} autoCapitalize="none" hint="URL de ton Worker Cloudflare (ex. https://these-api.<compte>.workers.dev)." /> : null}
-      </ScrollView>
+      </Screen>
     </KeyboardAvoidingView>
   );
 }

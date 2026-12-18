@@ -1,8 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 import { JourneyPicker } from '../components/JourneyPicker';
-import { Button, Field, H1, H2, P, isValidDate, today } from '../components/ui';
+import { Button, Card, Field, Label, P, Screen, isValidDate, today } from '../components/ui';
 import { useStore } from '../lib/store';
 import { Country, MobilityMode } from '../lib/types';
 
@@ -25,17 +24,18 @@ export default function Onboarding() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
-      <H1>Construisons ton parcours</H1>
-      <P muted>L’app génère toutes les étapes du doctorat adaptées à ton pays. Tu pourras ensuite tout modifier et ajouter les règles de ton établissement.</P>
+    <Screen title="Bienvenue" subtitle="Construisons ton parcours de thèse">
+      <P muted style={{ paddingHorizontal: 4, marginBottom: 12 }}>L’app génère toutes les étapes du doctorat adaptées à ton pays. Tu pourras ensuite tout modifier et ajouter les règles de ton établissement.</P>
       <JourneyPicker country={country} mode={mode} partner={partner} onChange={(v) => { setCountry(v.country); setMode(v.mode); setPartner(v.partner); }} />
-      <H2>Informations</H2>
+      <Card>
+      <Label>Informations</Label>
       <Field label="Date de début (prévue ou réelle)" value={startDate} onChangeText={setStartDate} placeholder="AAAA-MM-JJ" hint="Format AAAA-MM-JJ" />
       <Field label="Discipline" value={discipline} onChangeText={setDiscipline} placeholder="ex. Sociologie, Biologie…" />
       <Field label="Université ou établissement" value={institution} onChangeText={setInstitution} />
       <Field label="École doctorale ou programme" value={doctoralSchool} onChangeText={setDoctoralSchool} />
       <Field label="Directeur ou directrice de thèse" value={supervisor} onChangeText={setSupervisor} />
+      </Card>
       <Button title="Générer mon parcours" onPress={start} disabled={!isValidDate(startDate)} />
-    </ScrollView>
+    </Screen>
   );
 }
