@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { buildJourney } from '../content';
+import { buildJourney, extendJourney } from '../content';
 import * as api from './api';
 import { newId } from './id';
 import { rescheduleReminders } from './notifications';
@@ -28,6 +28,8 @@ type Store = {
   logout: () => Promise<void>;
   startJourney: (profile: Profile) => void;
   saveProfile: (profile: Profile) => void;
+  /** Enregistre le profil et ajoute les étapes liées à un changement de pays, cotutelle ou transfert. */
+  updateJourney: (profile: Profile) => number;
   saveStep: (step: Step) => void;
   addStep: (phase: Step['phase']) => Step;
   deleteStep: (id: string) => void;
@@ -144,10 +146,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     startJourney: (p) => {
       write([
         { id: 'profile', kind: 'profile', data: p },
-        ...buildJourney(p.country).map((s) => ({ id: s.id, kind: 'step' as const, data: s })),
+        ...buildJourney(p).map((s) => ({ id: s.id, kind: 'step' as const, data: s })),
       ]);
     },
     saveProfile: (p) => write([{ id: 'profile', kind: 'profile', data: p }]),
+    updateJourney: (p) => {
+      const all = (Object.values(state.records).filter((r) => r.kind === 'step' && !r.deleted).map((r) => r.data) as Step[]);
+      const changed = extendJourney(p, all);
+      const added = changed.filter((c) => !all.some((s) => s.id === c.id)).length;
+      write([{ id: 'profile', kind: 'profile', data: p }, ...changed.map((s) => ({ id: s.id, kind: 'step' as const, data: s }))]);
+      return added;
+    },
     saveStep: (s) => write([{ id: s.id, kind: 'step', data: s }]),
     addStep: (phase) => {
       const inPhase = steps.filter((s) => s.phase === phase);

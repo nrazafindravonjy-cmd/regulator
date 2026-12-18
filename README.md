@@ -1,6 +1,6 @@
 # Thésard — compagnon de doctorat
 
-Application mobile (Expo / React Native) qui guide un doctorant à chaque étape de sa thèse, sans IA : parcours détaillé par pays (France, Canada, Madagascar), tâches, échéances avec rappels, notes de règlement propres à l’établissement et journal de bord, synchronisés entre appareils via Cloudflare (Workers + D1).
+Application mobile (Expo / React Native) qui guide un doctorant à chaque étape de sa thèse, sans IA : parcours détaillé par pays (France, Canada, Madagascar), y compris cotutelle entre deux pays ou transfert d’un pays à l’autre, tâches, échéances avec rappels, notes de règlement propres à l’établissement et journal de bord, synchronisés entre appareils via Cloudflare (Workers + D1).
 
 ## Structure
 

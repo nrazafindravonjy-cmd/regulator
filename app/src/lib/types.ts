@@ -73,9 +73,18 @@ export type Step = {
   hidden: boolean;
 };
 
+/** simple : un seul pays ; cotutelle : deux pays en même temps ; transfert : début dans un pays, suite dans un autre. */
+export type MobilityMode = 'simple' | 'cotutelle' | 'transfert';
+
+export type JourneyConfig = { country: Country; mode?: MobilityMode; partnerCountry?: Country | null };
+
 export type Profile = {
   id: 'profile';
+  /** Pays principal ; en transfert, pays de départ. */
   country: Country;
+  mode?: MobilityMode;
+  /** Pays partenaire (cotutelle) ou pays d’arrivée (transfert). */
+  partnerCountry?: Country | null;
   startDate: string;
   discipline: string;
   institution: string;

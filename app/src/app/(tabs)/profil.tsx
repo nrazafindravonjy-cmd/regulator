@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView } from 'react-native';
+import { JourneyPicker } from '../../components/JourneyPicker';
 import { Button, C, Card, Field, H2, P } from '../../components/ui';
-import { COUNTRY_PACKS } from '../../content';
+import { describeJourney } from '../../content';
 import { useStore } from '../../lib/store';
 import { Profile } from '../../lib/types';
 
 export default function ProfilScreen() {
-  const { profile, saveProfile, sync, syncing, lastSyncError, logout } = useStore();
+  const { profile, saveProfile, updateJourney, sync, syncing, lastSyncError, logout } = useStore();
   const [p, setP] = useState<Profile | null>(profile);
+  const [editJourney, setEditJourney] = useState(false);
   useEffect(() => setP(profile), [profile]);
   if (!p) return null;
   const set = (k: keyof Profile) => (v: string) => setP({ ...p, [k]: v });
@@ -17,10 +19,28 @@ export default function ProfilScreen() {
   return (
     <ScrollView contentContainerStyle={{ padding: 16 }} keyboardShouldPersistTaps="handled">
       <Card>
-        <P muted>Pays du parcours</P>
-        <P style={{ fontWeight: '700' }}>{COUNTRY_PACKS[p.country].label}</P>
-        <P muted style={{ marginTop: 6 }}>{COUNTRY_PACKS[p.country].intro}</P>
+        <P muted>Parcours</P>
+        <P style={{ fontWeight: '700' }}>{describeJourney(profile!)}</P>
+        <Button kind="secondary" small title={editJourney ? 'Annuler' : 'Changer : cotutelle, transfert, pays'} onPress={() => { setP(profile); setEditJourney(!editJourney); }} />
       </Card>
+      {editJourney ? (
+        <>
+          <JourneyPicker
+            country={p.country}
+            mode={p.mode ?? 'simple'}
+            partner={p.partnerCountry ?? null}
+            onChange={(v) => setP({ ...p, country: v.country, mode: v.mode, partnerCountry: v.partner })}
+          />
+          <Button
+            title="Mettre à jour mon parcours"
+            onPress={() => {
+              const added = updateJourney(p);
+              setEditJourney(false);
+              Alert.alert('Parcours mis à jour', `${added} étape(s) ajoutée(s). Tes étapes existantes, notes et tâches sont conservées ; masque celles qui ne te concernent plus via « Modifier ».`);
+            }}
+          />
+        </>
+      ) : null}
       <H2>Ma thèse</H2>
       <Field label="Titre provisoire" value={p.thesisTitle} onChangeText={set('thesisTitle')} multiline />
       <Field label="Discipline" value={p.discipline} onChangeText={set('discipline')} />
