@@ -157,9 +157,9 @@ export const CANADA: CountryPack = {
     },
   ],
   order: [
-    'sujet', 'encadrement', 'ca-admission', 'ca-financement',
+    'sujet', 'encadrement', 'ca-admission', 'ca-financement', 'dossier-bourse',
     'environnement', 'relation-encadrement', 'ca-cours', 'ca-comite', 'etat-art', 'gestion-donnees', 'planification',
-    'ca-examen-synthese', 'methodologie', 'ca-proposition', 'ethique', 'collecte', 'analyse', 'integrite',
+    'ca-examen-synthese', 'methodologie', 'ca-proposition', 'ethique', 'financement-terrain', 'collecte', 'analyse', 'integrite',
     'publications', 'conferences', 'competences', 'suivi-annuel',
     'plan-manuscrit', 'ecriture', 'revision',
     'ca-soutenance', 'preparation-oral', 'jour-j', 'ca-depot-final',

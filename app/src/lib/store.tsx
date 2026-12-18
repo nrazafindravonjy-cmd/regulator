@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { buildJourney, extendJourney } from '../content';
+import { CONTENT_VERSION, buildJourney, extendJourney } from '../content';
 import * as api from './api';
 import { newId } from './id';
 import { rescheduleReminders } from './notifications';
-import { JournalEntry, Profile, RecordKind, Step, SyncRecord } from './types';
+import { Application, JournalEntry, Profile, RecordKind, Step, SyncRecord } from './types';
 
 const STATE_KEY = 'local_state_v1';
 
@@ -22,6 +22,7 @@ type Store = {
   profile: Profile | null;
   steps: Step[];
   journal: JournalEntry[];
+  applications: Application[];
   syncing: boolean;
   lastSyncError: string | null;
   login: (mode: 'login' | 'register', email: string, password: string) => Promise<void>;
@@ -35,6 +36,8 @@ type Store = {
   deleteStep: (id: string) => void;
   saveJournal: (entry: JournalEntry) => void;
   deleteJournal: (id: string) => void;
+  saveApplication: (a: Application) => void;
+  deleteApplication: (id: string) => void;
   sync: () => Promise<void>;
 };
 
@@ -116,13 +119,23 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const steps = useMemo(() => (live('step') as Step[]).sort((a, b) => a.order - b.order), [state.records]);
   const journal = useMemo(() => (live('journal') as JournalEntry[]).sort((a, b) => b.date.localeCompare(a.date)), [state.records]);
 
+  const applications = useMemo(
+    () => (live('application') as Application[]).sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')),
+    [state.records],
+  );
+
   // Rappels locaux reprogrammés quand les échéances changent.
-  const dueSignature = steps.map((s) => `${s.id}:${s.dueDate}:${s.status}:${s.hidden}:${s.tasks.map((t) => `${t.dueDate}${t.done}`).join(',')}`).join('|');
+  const dueSignature = steps.map((s) => `${s.id}:${s.dueDate}:${s.status}:${s.hidden}:${s.tasks.map((t) => `${t.dueDate}${t.done}`).join(',')}`).join('|') + applications.map((a) => `${a.id}:${a.deadline}:${a.status}`).join('|');
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => rescheduleReminders(steps).catch(() => {}), 1500);
+    const t = setTimeout(() => rescheduleReminders(steps, applications).catch(() => {}), 1500);
     return () => clearTimeout(t);
   }, [dueSignature, ready]);
+
+  // Nouveau contenu livré avec une mise à jour de l’app : on complète le parcours existant.
+  useEffect(() => {
+    if (ready && profile && (profile.contentVersion ?? 1) < CONTENT_VERSION) store.updateJourney(profile);
+  }, [ready, profile?.contentVersion]);
 
   const store: Store = {
     ready,
@@ -130,6 +143,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     profile,
     steps,
     journal,
+    applications,
     syncing,
     lastSyncError,
     login: async (mode, email, password) => {
@@ -145,7 +159,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     startJourney: (p) => {
       write([
-        { id: 'profile', kind: 'profile', data: p },
+        { id: 'profile', kind: 'profile', data: { ...p, contentVersion: CONTENT_VERSION } },
         ...buildJourney(p).map((s) => ({ id: s.id, kind: 'step' as const, data: s })),
       ]);
     },
@@ -154,7 +168,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const all = (Object.values(state.records).filter((r) => r.kind === 'step' && !r.deleted).map((r) => r.data) as Step[]);
       const changed = extendJourney(p, all);
       const added = changed.filter((c) => !all.some((s) => s.id === c.id)).length;
-      write([{ id: 'profile', kind: 'profile', data: p }, ...changed.map((s) => ({ id: s.id, kind: 'step' as const, data: s }))]);
+      write([{ id: 'profile', kind: 'profile', data: { ...p, contentVersion: CONTENT_VERSION } }, ...changed.map((s) => ({ id: s.id, kind: 'step' as const, data: s }))]);
       return added;
     },
     saveStep: (s) => write([{ id: s.id, kind: 'step', data: s }]),
@@ -172,6 +186,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     deleteStep: (id) => write([{ id, kind: 'step', data: null, deleted: true }]),
     saveJournal: (e) => write([{ id: e.id, kind: 'journal', data: e }]),
     deleteJournal: (id) => write([{ id, kind: 'journal', data: null, deleted: true }]),
+    saveApplication: (a) => write([{ id: a.id, kind: 'application', data: a }]),
+    deleteApplication: (id) => write([{ id, kind: 'application', data: null, deleted: true }]),
     sync,
   };
 

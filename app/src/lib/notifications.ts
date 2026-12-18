@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { Step } from './types';
+import { Application, Step } from './types';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -25,7 +25,7 @@ function at9(date: string, daysBefore: number) {
 }
 
 /** Reprogramme tous les rappels locaux : la veille et le jour de chaque échéance, plus une semaine avant pour les étapes. */
-export async function rescheduleReminders(steps: Step[]) {
+export async function rescheduleReminders(steps: Step[], applications: Application[] = []) {
   if (!(await ensurePermission())) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
   const now = Date.now();
@@ -46,6 +46,16 @@ export async function rescheduleReminders(steps: Step[]) {
       for (const n of [1, 0]) {
         items.push({ title: n === 0 ? 'Tâche à faire aujourd’hui' : 'Tâche à faire demain', body: `${t.title} — ${s.title}`, date: at9(t.dueDate, n) });
       }
+    }
+  }
+  for (const a of applications) {
+    if (!a.deadline || a.status === 'soumise' || a.status === 'acceptee' || a.status === 'refusee') continue;
+    for (const n of [30, 14, 7, 2, 0]) {
+      items.push({
+        title: n === 0 ? 'Date limite de candidature aujourd’hui' : `Candidature : date limite dans ${n} jours`,
+        body: a.name,
+        date: at9(a.deadline, n),
+      });
     }
   }
   // iOS limite à 64 notifications programmées : on garde les plus proches.

@@ -91,6 +91,8 @@ export type Profile = {
   doctoralSchool: string;
   supervisor: string;
   thesisTitle: string;
+  /** Version du contenu de référence déjà appliquée au parcours. */
+  contentVersion?: number;
   /** Règlement général de l’établissement, saisi par toi. */
   generalRegulation: string;
 };
@@ -103,7 +105,26 @@ export type JournalEntry = {
   body: string;
 };
 
-export type RecordKind = 'profile' | 'step' | 'journal';
+export type ApplicationStatus = 'a_preparer' | 'en_cours' | 'soumise' | 'acceptee' | 'refusee';
+
+export const APPLICATION_STATUS: Record<ApplicationStatus, string> = {
+  a_preparer: 'À préparer', en_cours: 'En cours', soumise: 'Soumise', acceptee: 'Acceptée', refusee: 'Refusée',
+};
+
+/** Candidature à une bourse ou un financement, suivie par l’utilisateur. */
+export type Application = {
+  id: string;
+  fundingId: string | null;
+  name: string;
+  organization: string;
+  url: string;
+  deadline: string | null;
+  status: ApplicationStatus;
+  checklist: { id: string; title: string; done: boolean }[];
+  notes: string;
+};
+
+export type RecordKind = 'profile' | 'step' | 'journal' | 'application';
 
 export type SyncRecord = {
   id: string;

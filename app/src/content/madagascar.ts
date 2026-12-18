@@ -102,9 +102,9 @@ export const MADAGASCAR: CountryPack = {
     },
   ],
   order: [
-    'sujet', 'encadrement', 'mg-admission', 'mg-financement',
+    'sujet', 'encadrement', 'mg-admission', 'mg-financement', 'dossier-bourse',
     'environnement', 'relation-encadrement', 'etat-art', 'gestion-donnees', 'planification',
-    'methodologie', 'ethique', 'collecte', 'analyse', 'integrite',
+    'methodologie', 'ethique', 'financement-terrain', 'collecte', 'analyse', 'integrite',
     'publications', 'conferences', 'competences', 'mg-seminaires',
     'plan-manuscrit', 'ecriture', 'revision',
     'mg-procedure-soutenance', 'preparation-oral', 'jour-j', 'mg-depot-final',

@@ -13,6 +13,7 @@ export default function RootLayout() {
         <Stack.Screen name="onboarding" options={{ title: 'Mon parcours', headerBackVisible: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="step/[id]" options={{ title: 'Étape' }} />
+        <Stack.Screen name="candidature/[id]" options={{ title: 'Candidature' }} />
         <Stack.Screen name="journal/[id]" options={{ title: 'Entrée du journal' }} />
       </Stack>
     </StoreProvider>

@@ -69,6 +69,40 @@ export const COMMON_STEPS: StepTemplate[] = [
     ],
   },
 
+  {
+    key: 'dossier-bourse',
+    phase: 'preparation',
+    title: 'Préparer un dossier de candidature à une bourse',
+    summary: 'Construire un dossier solide et réutilisable, et suivre chaque candidature jusqu’à la réponse.',
+    timing: '2 à 4 mois avant chaque date limite',
+    details:
+      'La plupart des bourses demandent les mêmes pièces : un CV académique, un projet de recherche, des lettres de recommandation, des relevés de notes et diplômes, une lettre de motivation, parfois un budget et l’accord du directeur ou de l’établissement d’accueil. Préparer une version « de base » de chaque pièce, puis l’adapter à chaque appel, fait gagner beaucoup de temps.\n\n' +
+      'Lis l’appel en entier avant d’écrire : critères d’admissibilité (nationalité, âge, date du dernier diplôme, discipline), pièces exigées, format (nombre de pages, police), et surtout les critères d’évaluation. Ton dossier doit répondre explicitement à chacun de ces critères, avec les mêmes mots que l’appel.\n\n' +
+      'Les lettres de recommandation sont souvent l’élément le plus long à obtenir : demande-les au moins un mois avant la date limite, en fournissant à tes référents ton CV, ton projet, l’appel et la date limite. Beaucoup de programmes ont aussi une date limite interne à l’université, plus précoce que celle de l’organisme.\n\n' +
+      'Utilise l’onglet Bourses : le répertoire liste des programmes existants, et « Mes candidatures » suit l’avancement, les pièces et les dates limites, avec rappels.',
+    tasks: [
+      { key: 't1', title: 'Rédiger un CV académique à jour (formations, publications, communications, expériences, langues)' },
+      { key: 't2', title: 'Rédiger un projet de recherche de base de 2 à 5 pages', details: 'Contexte, question, objectifs, méthode, calendrier, résultats attendus, intérêt du lieu d’accueil.' },
+      { key: 't3', title: 'Identifier 3 référents et leur demander s’ils acceptent de me recommander' },
+      { key: 't4', title: 'Scanner diplômes et relevés de notes, et faire faire les traductions certifiées si nécessaire' },
+      { key: 't5', title: 'Rédiger une lettre de motivation de base' },
+      { key: 't6', title: 'Préparer un budget type (vie, voyage, terrain, assurances)' },
+      { key: 't7', title: 'Repérer 3 à 10 financements dans l’onglet Bourses et les ajouter à mes candidatures' },
+      { key: 't8', title: 'Pour chaque appel : relire les critères d’évaluation et adapter le dossier' },
+      { key: 't9', title: 'Faire relire chaque dossier par le directeur ou un collègue avant envoi' },
+    ],
+    deliverables: ['Dossier type (CV, projet, lettre, budget)', 'Liste de candidatures suivies dans l’app'],
+    tips: [
+      'Envoie ta candidature quelques jours avant la date limite : les plateformes sont souvent saturées le dernier jour.',
+      'Garde une copie PDF de chaque dossier soumis et de l’accusé de réception.',
+      'Un refus n’est pas un jugement définitif : demande les commentaires du jury quand c’est possible et resoumets l’année suivante.',
+    ],
+    pitfalls: [
+      'Envoyer le même dossier à tous les programmes sans l’adapter.',
+      'Ignorer un critère d’admissibilité : le dossier est alors rejeté sans être lu.',
+      'Payer des frais à un site qui promet une bourse : les vrais programmes ne font pas payer pour une bourse.',
+    ],
+  },
   // ───────────── DÉMARRAGE ─────────────
   {
     key: 'environnement',
@@ -233,6 +267,28 @@ export const COMMON_STEPS: StepTemplate[] = [
     ],
     deliverables: ['Approbation éthique', 'Autorisations de terrain'],
     pitfalls: ['Commencer la collecte « en attendant » la réponse du comité.'],
+  },
+  {
+    key: 'financement-terrain',
+    phase: 'recherche',
+    title: 'Financer le terrain, les analyses et les conférences',
+    summary: 'Chiffrer les dépenses de recherche et chercher les aides ciblées, distinctes de la bourse principale.',
+    timing: '3 à 6 mois avant chaque dépense importante',
+    details:
+      'Même avec une bourse de thèse, les dépenses de recherche (déplacements de terrain, indemnisation des participants, analyses en laboratoire, transcriptions, logiciels, frais de conférence et de publication) doivent souvent être financées à part.\n\n' +
+      'Sources habituelles : budget du laboratoire ou des projets de ton directeur, aides à la mobilité de l’école doctorale, bourses de terrain d’organismes et de fondations, bourses de voyage des sociétés savantes et des conférences, programmes de coopération (pour les séjours à l’étranger).\n\n' +
+      'Commence par un budget détaillé de la thèse : c’est ce document que demanderont toutes les sources de financement, et il permet à ton directeur d’anticiper ce que le laboratoire peut prendre en charge.\n\n' +
+      'Pour les frais de publication en accès ouvert, renseigne-toi : beaucoup de revues accordent des exonérations aux auteurs de pays à revenu faible, et certaines institutions ont des accords qui couvrent ces frais.',
+    tasks: [
+      { key: 't1', title: 'Établir le budget détaillé de la recherche, poste par poste' },
+      { key: 't2', title: 'Demander au directeur ce que le laboratoire ou les projets peuvent couvrir' },
+      { key: 't3', title: 'Identifier les aides à la mobilité et aux conférences de mon ED' },
+      { key: 't4', title: 'Chercher des bourses de terrain dans l’onglet Bourses et sur les sites des fondations de ma discipline' },
+      { key: 't5', title: 'Repérer les bourses de voyage des conférences visées' },
+      { key: 't6', title: 'Vérifier les exonérations de frais de publication des revues ciblées' },
+      { key: 't7', title: 'Conserver tous les justificatifs de dépenses' },
+    ],
+    deliverables: ['Budget de la recherche', 'Financements de terrain et de conférences obtenus'],
   },
   {
     key: 'collecte',

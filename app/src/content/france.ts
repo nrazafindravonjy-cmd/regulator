@@ -137,9 +137,9 @@ export const FRANCE: CountryPack = {
     },
   ],
   order: [
-    'sujet', 'encadrement', 'fr-financement', 'fr-inscription',
+    'sujet', 'encadrement', 'fr-financement', 'fr-inscription', 'dossier-bourse',
     'environnement', 'relation-encadrement', 'etat-art', 'gestion-donnees', 'planification',
-    'methodologie', 'ethique', 'collecte', 'analyse', 'integrite',
+    'methodologie', 'ethique', 'financement-terrain', 'collecte', 'analyse', 'integrite',
     'publications', 'conferences', 'competences', 'fr-formations', 'fr-csi',
     'plan-manuscrit', 'ecriture', 'revision',
     'fr-procedure-soutenance', 'preparation-oral', 'jour-j', 'fr-apres-soutenance',

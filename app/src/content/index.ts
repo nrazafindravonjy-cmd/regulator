@@ -5,6 +5,10 @@ import { FRANCE } from './france';
 import { CANADA } from './canada';
 import { MADAGASCAR } from './madagascar';
 import { cotutelleSteps, transfertSteps } from './mobility';
+import { TASK_DETAILS } from './taskDetails';
+
+/** À incrémenter à chaque enrichissement du contenu : les parcours existants sont alors complétés. */
+export const CONTENT_VERSION = 2;
 
 export type StepOverride = {
   detailsAppend?: string;
@@ -109,7 +113,7 @@ function toStep(t: StepTemplate, order: number): Step {
     summary: t.summary,
     details: t.details,
     timing: t.timing ?? '',
-    tasks: t.tasks.map((k) => ({ id: newId(), title: k.title, details: k.details ?? '', done: false, dueDate: null, custom: false })),
+    tasks: t.tasks.map((k) => ({ id: newId(), title: k.title, details: k.details ?? TASK_DETAILS[`${t.key}|${k.key}`] ?? '', done: false, dueDate: null, custom: false })),
     deliverables: t.deliverables ?? [],
     tips: t.tips ?? [],
     pitfalls: t.pitfalls ?? [],
@@ -141,8 +145,20 @@ export function extendJourney(cfg: JourneyConfig, existing: Step[]): Step[] {
   const changed: Step[] = [];
   for (const f of fresh) {
     const cur = byId.get(f.id);
-    if (!cur) changed.push(f);
-    else if (cur.order !== f.order) changed.push({ ...cur, order: f.order });
+    if (!cur) {
+      changed.push(f);
+      continue;
+    }
+    // Complète les détails des tâches de référence restés vides, sans toucher aux textes modifiés.
+    let touched = cur.order !== f.order;
+    const tasks = cur.tasks.map((t) => {
+      if (t.details || t.custom) return t;
+      const ref = f.tasks.find((x) => x.title === t.title);
+      if (!ref?.details) return t;
+      touched = true;
+      return { ...t, details: ref.details };
+    });
+    if (touched) changed.push({ ...cur, order: f.order, tasks });
   }
   return changed;
 }

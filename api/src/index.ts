@@ -79,7 +79,7 @@ app.use('/sync', async (c, next) => {
 });
 
 type InRecord = { id: string; kind: string; data: unknown; deleted: boolean; updatedAt: number };
-const KINDS = new Set(['profile', 'step', 'journal']);
+const KINDS = new Set(['profile', 'step', 'journal', 'application']);
 const MAX_BATCH = 500;
 
 /** Envoie les modifications locales ; la plus récente (updatedAt) l’emporte. */
