@@ -1,0 +1,176 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { buildJourney } from '../content';
+import * as api from './api';
+import { newId } from './id';
+import { rescheduleReminders } from './notifications';
+import { JournalEntry, Profile, RecordKind, Step, SyncRecord } from './types';
+
+const STATE_KEY = 'local_state_v1';
+
+type LocalState = {
+  records: Record<string, SyncRecord>;
+  dirty: string[];
+  cursor: number;
+};
+
+const EMPTY: LocalState = { records: {}, dirty: [], cursor: 0 };
+
+type Store = {
+  ready: boolean;
+  loggedIn: boolean;
+  profile: Profile | null;
+  steps: Step[];
+  journal: JournalEntry[];
+  syncing: boolean;
+  lastSyncError: string | null;
+  login: (mode: 'login' | 'register', email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  startJourney: (profile: Profile) => void;
+  saveProfile: (profile: Profile) => void;
+  saveStep: (step: Step) => void;
+  addStep: (phase: Step['phase']) => Step;
+  deleteStep: (id: string) => void;
+  saveJournal: (entry: JournalEntry) => void;
+  deleteJournal: (id: string) => void;
+  sync: () => Promise<void>;
+};
+
+const Ctx = createContext<Store | null>(null);
+
+export function StoreProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<LocalState>(EMPTY);
+  const [ready, setReady] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncError, setLastSyncError] = useState<string | null>(null);
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  useEffect(() => {
+    (async () => {
+      const raw = await AsyncStorage.getItem(STATE_KEY);
+      if (raw) setState(JSON.parse(raw));
+      setLoggedIn(!!(await api.getToken()));
+      setReady(true);
+    })();
+  }, []);
+
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(STATE_KEY, JSON.stringify(state));
+  }, [state, ready]);
+
+  const write = useCallback((items: { id: string; kind: RecordKind; data: unknown; deleted?: boolean }[]) => {
+    setState((s) => {
+      const records = { ...s.records };
+      const dirty = new Set(s.dirty);
+      const now = Date.now();
+      for (const it of items) {
+        records[it.id] = { id: it.id, kind: it.kind, data: it.data, deleted: !!it.deleted, updatedAt: now };
+        dirty.add(it.id);
+      }
+      return { ...s, records, dirty: [...dirty] };
+    });
+  }, []);
+
+  const sync = useCallback(async () => {
+    if (!(await api.getToken())) return;
+    setSyncing(true);
+    setLastSyncError(null);
+    try {
+      const s = stateRef.current;
+      const toPush = s.dirty.map((id) => s.records[id]).filter(Boolean);
+      if (toPush.length) await api.push(toPush);
+      const { records, cursor } = await api.pull(s.cursor);
+      setState((cur) => {
+        const merged = { ...cur.records };
+        for (const r of records) {
+          const local = merged[r.id];
+          if (!local || r.updatedAt >= local.updatedAt) merged[r.id] = r;
+        }
+        // On ne retire du lot « à envoyer » que ce qui n’a pas changé pendant la synchro.
+        const pushed = new Map(toPush.map((r) => [r.id, r.updatedAt]));
+        const dirty = cur.dirty.filter((id) => pushed.get(id) !== cur.records[id]?.updatedAt);
+        return { records: merged, dirty, cursor };
+      });
+    } catch (e) {
+      setLastSyncError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSyncing(false);
+    }
+  }, []);
+
+  // Synchronisation automatique 3 s après chaque modification.
+  useEffect(() => {
+    if (!ready || !loggedIn || state.dirty.length === 0) return;
+    const t = setTimeout(sync, 3000);
+    return () => clearTimeout(t);
+  }, [state.dirty, ready, loggedIn, sync]);
+
+  const live = (kind: RecordKind) =>
+    Object.values(state.records).filter((r) => r.kind === kind && !r.deleted).map((r) => r.data);
+
+  const profile = (live('profile')[0] as Profile | undefined) ?? null;
+  const steps = useMemo(() => (live('step') as Step[]).sort((a, b) => a.order - b.order), [state.records]);
+  const journal = useMemo(() => (live('journal') as JournalEntry[]).sort((a, b) => b.date.localeCompare(a.date)), [state.records]);
+
+  // Rappels locaux reprogrammés quand les échéances changent.
+  const dueSignature = steps.map((s) => `${s.id}:${s.dueDate}:${s.status}:${s.hidden}:${s.tasks.map((t) => `${t.dueDate}${t.done}`).join(',')}`).join('|');
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(() => rescheduleReminders(steps).catch(() => {}), 1500);
+    return () => clearTimeout(t);
+  }, [dueSignature, ready]);
+
+  const store: Store = {
+    ready,
+    loggedIn,
+    profile,
+    steps,
+    journal,
+    syncing,
+    lastSyncError,
+    login: async (mode, email, password) => {
+      await api.authenticate(mode, email, password);
+      setLoggedIn(true);
+      await sync();
+    },
+    logout: async () => {
+      await api.clearToken();
+      await AsyncStorage.removeItem(STATE_KEY);
+      setState(EMPTY);
+      setLoggedIn(false);
+    },
+    startJourney: (p) => {
+      write([
+        { id: 'profile', kind: 'profile', data: p },
+        ...buildJourney(p.country).map((s) => ({ id: s.id, kind: 'step' as const, data: s })),
+      ]);
+    },
+    saveProfile: (p) => write([{ id: 'profile', kind: 'profile', data: p }]),
+    saveStep: (s) => write([{ id: s.id, kind: 'step', data: s }]),
+    addStep: (phase) => {
+      const inPhase = steps.filter((s) => s.phase === phase);
+      const order = inPhase.length ? Math.max(...inPhase.map((s) => s.order)) + 0.5 : steps.length;
+      const s: Step = {
+        id: `step-${newId()}`, templateKey: null, phase, order, title: 'Nouvelle étape', summary: '', details: '', timing: '',
+        tasks: [], deliverables: [], tips: [], pitfalls: [], resources: [], regulationNotes: '', personalNotes: '',
+        status: 'todo', dueDate: null, hidden: false,
+      };
+      write([{ id: s.id, kind: 'step', data: s }]);
+      return s;
+    },
+    deleteStep: (id) => write([{ id, kind: 'step', data: null, deleted: true }]),
+    saveJournal: (e) => write([{ id: e.id, kind: 'journal', data: e }]),
+    deleteJournal: (id) => write([{ id, kind: 'journal', data: null, deleted: true }]),
+    sync,
+  };
+
+  return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
+}
+
+export function useStore() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('useStore hors du StoreProvider');
+  return s;
+}

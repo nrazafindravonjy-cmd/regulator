@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "these-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "these-db",
+      // Remplace par l’ID affiché par : npx wrangler d1 create these-db
+      "database_id": "REMPLACER_PAR_ID_D1"
+    }
+  ]
+  // Secret à définir : npx wrangler secret put JWT_SECRET
+}
