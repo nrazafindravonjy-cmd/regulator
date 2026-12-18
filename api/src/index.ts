@@ -1,8 +1,9 @@
+import { PRIVACY_HTML } from './privacy';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { sign, verify } from 'hono/jwt';
 
-type Env = { DB: D1Database; JWT_SECRET: string };
+type Env = { DB: D1Database; JWT_SECRET: string; ADMIN_TOKEN?: string };
 type Vars = { userId: string };
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
@@ -27,9 +28,32 @@ function timingSafeEqual(a: string, b: string) {
   return r === 0;
 }
 
-async function issueToken(userId: string, secret: string) {
+async function issueToken(userId: string, version: number, secret: string) {
   const now = Math.floor(Date.now() / 1000);
-  return sign({ sub: userId, iat: now, exp: now + TOKEN_DAYS * 86400 }, secret, 'HS256');
+  return sign({ sub: userId, ver: version, iat: now, exp: now + TOKEN_DAYS * 86400 }, secret, 'HS256');
+}
+
+/** Code de récupération lisible (80 bits), affiché une seule fois à l’utilisateur. */
+function newRecoveryCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const chars = [...bytes].map((b) => alphabet[b % alphabet.length]).join('');
+  return chars.match(/.{4}/g)!.join('-');
+}
+const normalizeCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, '').match(/.{1,4}/g)?.join('-') ?? '';
+
+async function makeRecovery() {
+  const code = newRecoveryCode();
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  return { code, salt, hash: await hashPassword(code, salt) };
+}
+
+type UserRow = { id: string; password_hash: string; salt: string; recovery_hash: string | null; recovery_salt: string | null; token_version: number };
+const findUser = (db: D1Database, email: string) =>
+  db.prepare('SELECT id, password_hash, salt, recovery_hash, recovery_salt, token_version FROM users WHERE email = ?').bind(email).first<UserRow>();
+
+async function checkPassword(user: UserRow | null, password: string) {
+  return !!user && timingSafeEqual(await hashPassword(password, user.salt), user.password_hash);
 }
 
 function readCredentials(body: unknown) {
@@ -49,33 +73,114 @@ app.post('/auth/register', async (c) => {
   const id = crypto.randomUUID();
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
   const hash = await hashPassword(cred.password, salt);
-  await c.env.DB.prepare('INSERT INTO users (id, email, password_hash, salt, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(id, cred.email, hash, salt, Date.now()).run();
-  return c.json({ token: await issueToken(id, c.env.JWT_SECRET) });
+  const rec = await makeRecovery();
+  await c.env.DB.prepare('INSERT INTO users (id, email, password_hash, salt, recovery_hash, recovery_salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(id, cred.email, hash, salt, rec.hash, rec.salt, Date.now()).run();
+  return c.json({ token: await issueToken(id, 0, c.env.JWT_SECRET), recoveryCode: rec.code });
 });
 
 app.post('/auth/login', async (c) => {
   const cred = readCredentials(await c.req.json().catch(() => null));
   if ('error' in cred) return c.json({ error: 'Identifiants incorrects.' }, 401);
-  const user = await c.env.DB.prepare('SELECT id, password_hash, salt FROM users WHERE email = ?')
-    .bind(cred.email).first<{ id: string; password_hash: string; salt: string }>();
-  if (!user || !timingSafeEqual(await hashPassword(cred.password, user.salt), user.password_hash)) {
-    return c.json({ error: 'Identifiants incorrects.' }, 401);
-  }
-  return c.json({ token: await issueToken(user.id, c.env.JWT_SECRET) });
+  const user = await findUser(c.env.DB, cred.email);
+  if (!user || !(await checkPassword(user, cred.password))) return c.json({ error: 'Identifiants incorrects.' }, 401);
+  return c.json({ token: await issueToken(user.id, user.token_version, c.env.JWT_SECRET) });
 });
 
-// Authentification des routes de synchronisation.
-app.use('/sync', async (c, next) => {
+/** Mot de passe oublié : le code de récupération permet de choisir un nouveau mot de passe (usage unique). */
+app.post('/auth/reset', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { email?: string; recoveryCode?: string; newPassword?: string } | null;
+  const cred = readCredentials({ email: body?.email, password: body?.newPassword });
+  if ('error' in cred) return c.json({ error: cred.error }, 400);
+  const user = await findUser(c.env.DB, cred.email);
+  const code = normalizeCode(String(body?.recoveryCode ?? ''));
+  const ok = user?.recovery_hash && user.recovery_salt && timingSafeEqual(await hashPassword(code, user.recovery_salt), user.recovery_hash);
+  if (!user || !ok) return c.json({ error: 'Adresse ou code de récupération incorrect.' }, 401);
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const rec = await makeRecovery();
+  const version = user.token_version + 1;
+  await c.env.DB.prepare('UPDATE users SET password_hash = ?, salt = ?, recovery_hash = ?, recovery_salt = ?, token_version = ? WHERE id = ?')
+    .bind(await hashPassword(cred.password, salt), salt, rec.hash, rec.salt, version, user.id).run();
+  return c.json({ token: await issueToken(user.id, version, c.env.JWT_SECRET), recoveryCode: rec.code });
+});
+
+app.get('/privacy', (c) => c.html(PRIVACY_HTML));
+
+/** Répertoire des bourses (public). Vide tant qu’il n’a pas été publié : l’app garde alors sa copie intégrée. */
+app.get('/funding', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT data, updated_at FROM funding ORDER BY position').all<{ data: string; updated_at: number }>();
+  const updatedAt = results.reduce((m, r) => Math.max(m, r.updated_at), 0);
+  return c.json({ updatedAt, items: results.map((r) => JSON.parse(r.data)) });
+});
+
+/** Remplace tout le répertoire. Protégé par le secret ADMIN_TOKEN. */
+app.put('/admin/funding', async (c) => {
+  const token = (c.req.header('Authorization') ?? '').replace(/^Bearer /, '');
+  if (!c.env.ADMIN_TOKEN || !timingSafeEqual(token, c.env.ADMIN_TOKEN)) return c.json({ error: 'Non autorisé.' }, 401);
+  const items = (await c.req.json().catch(() => null)) as Array<{ id?: unknown }> | null;
+  if (!Array.isArray(items) || items.some((i) => typeof i?.id !== 'string')) return c.json({ error: 'Attendu : tableau d’objets avec un champ id.' }, 400);
+  const now = Date.now();
+  const ins = c.env.DB.prepare('INSERT INTO funding (id, data, position, updated_at) VALUES (?, ?, ?, ?)');
+  await c.env.DB.batch([c.env.DB.prepare('DELETE FROM funding'), ...items.map((i, n) => ins.bind(i.id as string, JSON.stringify(i), n, now))]);
+  return c.json({ count: items.length, updatedAt: now });
+});
+
+// Authentification des routes privées ; un changement de mot de passe invalide les anciennes sessions.
+const requireAuth = async (c: any, next: () => Promise<void>) => {
   const header = c.req.header('Authorization') ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   try {
     const payload = await verify(token, c.env.JWT_SECRET, 'HS256');
+    const row = await c.env.DB.prepare('SELECT token_version FROM users WHERE id = ?').bind(String(payload.sub)).first();
+    if (!row || row.token_version !== Number(payload.ver ?? 0)) throw new Error('révoqué');
     c.set('userId', String(payload.sub));
   } catch {
     return c.json({ error: 'Session expirée, reconnecte-toi.' }, 401);
   }
   await next();
+};
+app.use('/sync', requireAuth);
+app.use('/account', requireAuth);
+app.use('/account/*', requireAuth);
+
+async function currentUser(c: { env: Env; get: (k: 'userId') => string }) {
+  return c.env.DB.prepare('SELECT id, password_hash, salt, recovery_hash, recovery_salt, token_version FROM users WHERE id = ?')
+    .bind(c.get('userId')).first<UserRow>();
+}
+
+/** Changer de mot de passe (connecté). */
+app.post('/account/password', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { currentPassword?: string; newPassword?: string } | null;
+  if (typeof body?.newPassword !== 'string' || body.newPassword.length < 8) return c.json({ error: 'Le mot de passe doit contenir au moins 8 caractères.' }, 400);
+  const user = await currentUser(c);
+  if (!(await checkPassword(user, String(body.currentPassword ?? '')))) return c.json({ error: 'Mot de passe actuel incorrect.' }, 401);
+  const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+  const version = user!.token_version + 1;
+  await c.env.DB.prepare('UPDATE users SET password_hash = ?, salt = ?, token_version = ? WHERE id = ?')
+    .bind(await hashPassword(body.newPassword, salt), salt, version, user!.id).run();
+  return c.json({ token: await issueToken(user!.id, version, c.env.JWT_SECRET) });
+});
+
+/** Générer un nouveau code de récupération (l’ancien devient invalide). */
+app.post('/account/recovery', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { password?: string } | null;
+  const user = await currentUser(c);
+  if (!(await checkPassword(user, String(body?.password ?? '')))) return c.json({ error: 'Mot de passe incorrect.' }, 401);
+  const rec = await makeRecovery();
+  await c.env.DB.prepare('UPDATE users SET recovery_hash = ?, recovery_salt = ? WHERE id = ?').bind(rec.hash, rec.salt, user!.id).run();
+  return c.json({ recoveryCode: rec.code });
+});
+
+/** Supprimer définitivement le compte et toutes ses données. */
+app.delete('/account', async (c) => {
+  const body = (await c.req.json().catch(() => null)) as { password?: string } | null;
+  const user = await currentUser(c);
+  if (!(await checkPassword(user, String(body?.password ?? '')))) return c.json({ error: 'Mot de passe incorrect.' }, 401);
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM records WHERE user_id = ?').bind(user!.id),
+    c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(user!.id),
+  ]);
+  return c.json({ deleted: true });
 });
 
 type InRecord = { id: string; kind: string; data: unknown; deleted: boolean; updatedAt: number };

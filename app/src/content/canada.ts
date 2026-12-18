@@ -175,6 +175,12 @@ export const CANADA: CountryPack = {
     'gestion-donnees': {
       detailsAppend: 'La Politique des trois organismes sur la gestion des données de recherche encourage les plans de gestion des données ; certaines demandes de financement l’exigent.',
     },
+    interruptions: {
+      detailsAppend: 'Au Canada, les universités prévoient en général des congés (parental, maladie, raisons personnelles) pendant lesquels l’inscription est suspendue et les délais du programme sont prolongés d’autant. Les organismes de bourses ont aussi leurs propres règles de congé payé ou non payé : préviens-les.',
+    },
+    'these-articles': {
+      detailsAppend: 'Au Canada, la thèse par articles est répandue ; les facultés des études supérieures publient des règles précises (nombre d’articles, déclaration de contribution, autorisation des coauteurs).',
+    },
     'suivi-annuel': {
       detailsAppend: 'Au Canada, ce suivi prend souvent la forme d’un rapport annuel de progrès signé par le superviseur et le comité, et conditionne la poursuite du financement.',
     },

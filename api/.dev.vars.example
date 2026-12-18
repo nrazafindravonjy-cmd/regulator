@@ -1,1 +1,2 @@
 JWT_SECRET=change-moi-avec-une-longue-chaine-aleatoire
+ADMIN_TOKEN=change-moi-aussi

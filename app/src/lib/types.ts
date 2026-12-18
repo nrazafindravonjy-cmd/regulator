@@ -6,7 +6,8 @@ export type Phase =
   | 'recherche'
   | 'valorisation'
   | 'redaction'
-  | 'soutenance';
+  | 'soutenance'
+  | 'situations';
 
 export const PHASES: { id: Phase; label: string; description: string }[] = [
   { id: 'preparation', label: 'Préparation et admission', description: 'Avant l’inscription : projet, encadrement, financement, dossier.' },
@@ -15,6 +16,7 @@ export const PHASES: { id: Phase; label: string; description: string }[] = [
   { id: 'valorisation', label: 'Valorisation et suivi', description: 'Publier, communiquer, se former et passer les jalons d’évaluation.' },
   { id: 'redaction', label: 'Rédaction du manuscrit', description: 'Planifier, écrire, réviser et finaliser la thèse.' },
   { id: 'soutenance', label: 'Soutenance', description: 'Procédure administrative, évaluation, défense et dépôt final.' },
+  { id: 'situations', label: 'Situations particulières', description: 'À consulter si besoin : interruptions, conflits, formes de thèse, travail en parallèle, bien-être, confidentialité, enseignement, langue.' },
 ];
 
 /** Contenu de référence d’une tâche, livré avec l’app. */
@@ -70,13 +72,15 @@ export type Step = {
   personalNotes: string;
   status: StepStatus;
   dueDate: string | null;
+  /** Échéance indicative calculée à partir de la date de début. */
+  suggestedDate?: string | null;
   hidden: boolean;
 };
 
 /** simple : un seul pays ; cotutelle : deux pays en même temps ; transfert : début dans un pays, suite dans un autre. */
 export type MobilityMode = 'simple' | 'cotutelle' | 'transfert';
 
-export type JourneyConfig = { country: Country; mode?: MobilityMode; partnerCountry?: Country | null };
+export type JourneyConfig = { country: Country; mode?: MobilityMode; partnerCountry?: Country | null; startDate?: string };
 
 export type Profile = {
   id: 'profile';

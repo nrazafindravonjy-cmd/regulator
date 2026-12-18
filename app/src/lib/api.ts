@@ -29,13 +29,40 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T;
 }
 
+/** Renvoie le code de récupération lors d’une création de compte. */
 export async function authenticate(mode: 'login' | 'register', email: string, password: string) {
-  const { token } = await call<{ token: string }>(`/auth/${mode}`, {
+  const { token, recoveryCode } = await call<{ token: string; recoveryCode?: string }>(`/auth/${mode}`, {
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
   await SecureStore.setItemAsync(TOKEN_KEY, token);
+  return recoveryCode ?? null;
 }
+
+/** Mot de passe oublié : renvoie le nouveau code de récupération. */
+export async function resetPassword(email: string, recoveryCode: string, newPassword: string) {
+  const { token, recoveryCode: next } = await call<{ token: string; recoveryCode: string }>('/auth/reset', {
+    method: 'POST',
+    body: JSON.stringify({ email, recoveryCode, newPassword }),
+  });
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+  return next;
+}
+
+export async function changePassword(currentPassword: string, newPassword: string) {
+  const { token } = await call<{ token: string }>('/account/password', { method: 'POST', body: JSON.stringify({ currentPassword, newPassword }) });
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+}
+
+export async function regenerateRecovery(password: string) {
+  return (await call<{ recoveryCode: string }>('/account/recovery', { method: 'POST', body: JSON.stringify({ password }) })).recoveryCode;
+}
+
+export async function deleteAccount(password: string) {
+  await call('/account', { method: 'DELETE', body: JSON.stringify({ password }) });
+}
+
+export const privacyUrl = async () => `${await getApiUrl()}/privacy`;
 
 export function pull(since: number) {
   return call<{ records: SyncRecord[]; cursor: number }>(`/sync?since=${since}`);

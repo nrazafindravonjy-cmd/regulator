@@ -152,6 +152,15 @@ export const FRANCE: CountryPack = {
     ethique: {
       detailsAppend: 'En France, les recherches impliquant la personne humaine au sens du Code de la santé publique nécessitent l’avis d’un comité de protection des personnes (CPP). Les autres projets sont souvent examinés par le comité d’éthique de l’établissement (CER). L’expérimentation animale nécessite une autorisation de projet après avis d’un comité d’éthique en expérimentation animale.',
     },
+    interruptions: {
+      detailsAppend: 'En France (arrêté du 25 mai 2016) : une césure d’une durée maximale d’un an, insécable, peut être accordée une seule fois, sur demande motivée, avec l’accord de l’employeur le cas échéant. La durée de préparation est prolongée, si le doctorant le demande, après un congé de maternité, de paternité, d’accueil de l’enfant ou d’adoption, un congé parental, un congé de maladie de plus de quatre mois consécutifs ou un congé d’au moins deux mois suite à un accident du travail. Des prolongations d’un an peuvent aussi être accordées à titre dérogatoire.',
+    },
+    enseignement: {
+      detailsAppend: 'En France, les doctorants contractuels peuvent effectuer des activités complémentaires (enseignement, diffusion, valorisation, expertise) dans une limite fixée par la réglementation ; elles sont rémunérées en plus du contrat.',
+    },
+    'propriete-intellectuelle': {
+      detailsAppend: 'En France, la soutenance peut, à titre exceptionnel, se tenir à huis clos si le sujet présente un caractère de confidentialité avéré, sur décision du chef d’établissement. En CIFRE, la propriété des résultats est réglée par le contrat de collaboration entre l’entreprise et le laboratoire.',
+    },
     publications: { tasksAppend: [{ key: 'fr1', title: 'Déposer mes publications sur HAL (archive ouverte nationale)' }] },
   },
 };

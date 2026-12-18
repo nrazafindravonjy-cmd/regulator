@@ -136,6 +136,12 @@ export default function StepScreen() {
           hint="Rappels 7 jours, 1 jour et le jour même."
           onChangeText={(v) => { setStepDue(v); if (v === '' || isValidDate(v)) set('dueDate', v || null); }}
         />
+        {draft.suggestedDate && draft.suggestedDate !== draft.dueDate ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <P muted style={{ flex: 1 }}>Suggérée d’après ta date de début : {draft.suggestedDate}</P>
+            <Button small kind="secondary" title="Adopter" onPress={() => { setStepDue(draft.suggestedDate!); set('dueDate', draft.suggestedDate!); }} />
+          </View>
+        ) : null}
       </Card>
 
       {!editing && draft.details ? (

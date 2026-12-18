@@ -1,6 +1,9 @@
 import { Country, JourneyConfig, Phase, PHASES, Step, StepTemplate, TaskTemplate } from '../lib/types';
 import { newId } from '../lib/id';
-import { COMMON_STEPS } from './common';
+import { COMMON_STEPS as BASE_STEPS } from './common';
+import { SITUATION_STEPS } from './situations';
+
+const COMMON_STEPS = [...BASE_STEPS, ...SITUATION_STEPS];
 import { FRANCE } from './france';
 import { CANADA } from './canada';
 import { MADAGASCAR } from './madagascar';
@@ -8,7 +11,7 @@ import { cotutelleSteps, transfertSteps } from './mobility';
 import { TASK_DETAILS } from './taskDetails';
 
 /** À incrémenter à chaque enrichissement du contenu : les parcours existants sont alors complétés. */
-export const CONTENT_VERSION = 2;
+export const CONTENT_VERSION = 3;
 
 export type StepOverride = {
   detailsAppend?: string;
@@ -103,6 +106,38 @@ const byOrder = (order: string[]) => (x: StepTemplate, y: StepTemplate) => {
   return (i < 0 ? 1e9 : i) - (j < 0 ? 1e9 : j);
 };
 
+/** Durée de référence (mois) par pays, utilisée pour les échéances suggérées. */
+const DURATION: Record<Country, number> = { FR: 36, MG: 36, CA: 60 };
+
+/** Moment indicatif de chaque étape, en fraction de la durée totale (négatif = avant le début). */
+const TIMING: Record<string, number> = {
+  sujet: -0.17, encadrement: -0.14, 'dossier-bourse': -0.12, 'fr-financement': -0.1, 'ca-admission': -0.2, 'ca-financement': -0.1,
+  'mg-admission': -0.08, 'mg-financement': -0.06, 'fr-inscription': 0, 'cot-montage': -0.1, 'cot-double-inscription': 0,
+  'tr-decision': -0.1, 'tr-dossier': -0.05, 'tr-cloture': 0,
+  environnement: 0.03, 'relation-encadrement': 0.05, 'cot-coordination': 0.06, planification: 0.1, 'ca-cours': 0.2, 'ca-comite': 0.15,
+  'gestion-donnees': 0.17, 'cot-convention': 0.2, 'etat-art': 0.25, 'cot-mobilite': 0.25, methodologie: 0.33, integrite: 0.33,
+  'ca-examen-synthese': 0.35, 'ca-proposition': 0.4, ethique: 0.36, 'financement-terrain': 0.36, collecte: 0.6, analyse: 0.78,
+  conferences: 0.66, publications: 0.8, competences: 0.9, 'fr-formations': 0.9, 'plan-manuscrit': 0.72, ecriture: 0.88, revision: 0.93,
+  'fr-procedure-soutenance': 0.93, 'mg-procedure-soutenance': 0.9, 'ca-soutenance': 0.93, 'cot-soutenance': 0.92,
+  'preparation-oral': 0.97, 'jour-j': 1, 'fr-apres-soutenance': 1.08, 'ca-depot-final': 1.06, 'mg-depot-final': 1.06,
+};
+
+/** Étapes qui reviennent chaque année (suivi, réinscription). */
+const ANNUAL = new Set(['suivi-annuel', 'fr-csi', 'mg-seminaires']);
+
+function addMonths(date: string, months: number): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const r = new Date(Date.UTC(y, m - 1 + months, 1));
+  const last = new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth() + 1, 0)).getUTCDate();
+  r.setUTCDate(Math.min(d, last));
+  return r.toISOString().slice(0, 10);
+}
+
+function durationOf(cfg: JourneyConfig) {
+  const b = cfg.mode && cfg.mode !== 'simple' && cfg.partnerCountry ? DURATION[cfg.partnerCountry] : 0;
+  return Math.max(DURATION[cfg.country], b);
+}
+
 function toStep(t: StepTemplate, order: number): Step {
   return {
     id: `step-${t.key}`,
@@ -113,7 +148,7 @@ function toStep(t: StepTemplate, order: number): Step {
     summary: t.summary,
     details: t.details,
     timing: t.timing ?? '',
-    tasks: t.tasks.map((k) => ({ id: newId(), title: k.title, details: k.details ?? TASK_DETAILS[`${t.key}|${k.key}`] ?? '', done: false, dueDate: null, custom: false })),
+    tasks: t.tasks.map((k) => ({ id: newId(), title: k.title, details: k.details ?? TASK_DETAILS[`${t.key.replace(/-y\d+$/, '')}|${k.key}`] ?? '', done: false, dueDate: null, custom: false })),
     deliverables: t.deliverables ?? [],
     tips: t.tips ?? [],
     pitfalls: t.pitfalls ?? [],
@@ -132,7 +167,24 @@ export function buildJourney(cfg: JourneyConfig): Step[] {
   return templateFor(cfg)
     .map((t, i) => ({ t, i }))
     .sort((x, y) => phaseRank(x.t.phase) - phaseRank(y.t.phase) || x.i - y.i)
-    .map(({ t }, order) => toStep(t, order));
+    .flatMap(({ t }) => {
+      if (!ANNUAL.has(t.key)) return [t];
+      // Une occurrence par réinscription (au moins une).
+      const years = Math.max(1, Math.round(durationOf(cfg) / 12) - 1);
+      return Array.from({ length: years }, (_, i) =>
+        i === 0 ? { ...t, title: `${t.title} — année 1` } : { ...t, key: `${t.key}-y${i + 1}`, title: `${t.title} — année ${i + 1}` },
+      );
+    })
+    .map((t, order) => {
+      const step = toStep(t, order);
+      if (cfg.startDate && /^\d{4}-\d{2}-\d{2}$/.test(cfg.startDate)) {
+        const annual = /-y(\d+)$/.exec(t.key);
+        const base = t.key.replace(/-y\d+$/, '');
+        if (ANNUAL.has(base)) step.suggestedDate = addMonths(cfg.startDate, 12 * (annual ? Number(annual[1]) : 1) - 1);
+        else if (TIMING[base] !== undefined) step.suggestedDate = addMonths(cfg.startDate, Math.round(TIMING[base] * durationOf(cfg)));
+      }
+      return step;
+    });
 }
 
 /**
@@ -150,7 +202,7 @@ export function extendJourney(cfg: JourneyConfig, existing: Step[]): Step[] {
       continue;
     }
     // Complète les détails des tâches de référence restés vides, sans toucher aux textes modifiés.
-    let touched = cur.order !== f.order;
+    let touched = cur.order !== f.order || (cur.suggestedDate ?? null) !== (f.suggestedDate ?? null);
     const tasks = cur.tasks.map((t) => {
       if (t.details || t.custom) return t;
       const ref = f.tasks.find((x) => x.title === t.title);
@@ -158,7 +210,7 @@ export function extendJourney(cfg: JourneyConfig, existing: Step[]): Step[] {
       touched = true;
       return { ...t, details: ref.details };
     });
-    if (touched) changed.push({ ...cur, order: f.order, tasks });
+    if (touched) changed.push({ ...cur, order: f.order, suggestedDate: f.suggestedDate ?? null, tasks });
   }
   return changed;
 }

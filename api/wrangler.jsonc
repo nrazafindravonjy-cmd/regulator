@@ -11,5 +11,5 @@
       "database_id": "REMPLACER_PAR_ID_D1"
     }
   ]
-  // Secret à définir : npx wrangler secret put JWT_SECRET
+  // Secrets à définir : npx wrangler secret put JWT_SECRET  puis  npx wrangler secret put ADMIN_TOKEN
 }

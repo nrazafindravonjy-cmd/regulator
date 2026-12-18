@@ -25,12 +25,18 @@ type Store = {
   applications: Application[];
   syncing: boolean;
   lastSyncError: string | null;
-  login: (mode: 'login' | 'register', email: string, password: string) => Promise<void>;
+  /** Renvoie le code de récupération si un compte vient d’être créé. */
+  login: (mode: 'login' | 'register', email: string, password: string) => Promise<string | null>;
+  reset: (email: string, code: string, newPassword: string) => Promise<string>;
   logout: () => Promise<void>;
   startJourney: (profile: Profile) => void;
   saveProfile: (profile: Profile) => void;
   /** Enregistre le profil et ajoute les étapes liées à un changement de pays, cotutelle ou transfert. */
   updateJourney: (profile: Profile) => number;
+  /** Reporte l’échéance suggérée sur les étapes qui n’ont pas encore d’échéance. */
+  applySuggestedDates: () => number;
+  /** Remet l’app à zéro sur cet appareil (après suppression du compte). */
+  wipeLocal: () => Promise<void>;
   saveStep: (step: Step) => void;
   addStep: (phase: Step['phase']) => Step;
   deleteStep: (id: string) => void;
@@ -147,9 +153,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     syncing,
     lastSyncError,
     login: async (mode, email, password) => {
-      await api.authenticate(mode, email, password);
+      const code = await api.authenticate(mode, email, password);
       setLoggedIn(true);
       await sync();
+      return code;
+    },
+    reset: async (email, code, newPassword) => {
+      const next = await api.resetPassword(email, code, newPassword);
+      setLoggedIn(true);
+      await sync();
+      return next;
     },
     logout: async () => {
       await api.clearToken();
@@ -170,6 +183,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const added = changed.filter((c) => !all.some((s) => s.id === c.id)).length;
       write([{ id: 'profile', kind: 'profile', data: { ...p, contentVersion: CONTENT_VERSION } }, ...changed.map((s) => ({ id: s.id, kind: 'step' as const, data: s }))]);
       return added;
+    },
+    applySuggestedDates: () => {
+      const todo = steps.filter((s) => !s.dueDate && s.suggestedDate && !s.hidden && s.status !== 'done');
+      write(todo.map((s) => ({ id: s.id, kind: 'step' as const, data: { ...s, dueDate: s.suggestedDate } })));
+      return todo.length;
+    },
+    wipeLocal: async () => {
+      await api.clearToken();
+      await AsyncStorage.removeItem(STATE_KEY);
+      setState(EMPTY);
+      setLoggedIn(false);
     },
     saveStep: (s) => write([{ id: s.id, kind: 'step', data: s }]),
     addStep: (phase) => {

@@ -114,6 +114,9 @@ export const MADAGASCAR: CountryPack = {
     ethique: {
       detailsAppend: 'À Madagascar, renseigne-toi auprès de ton ED sur le comité d’éthique compétent (notamment pour la recherche biomédicale) et sur les autorisations nécessaires pour la recherche dans les aires protégées, l’accès aux ressources génétiques ou l’exportation d’échantillons.',
     },
+    'doctorat-salarie': {
+      detailsAppend: 'À Madagascar, beaucoup de doctorants sont enseignants ou travaillent en parallèle : vérifie auprès de l’ED la durée maximale admise et les justificatifs demandés.',
+    },
     publications: {
       detailsAppend: 'À Madagascar, l’exigence d’articles publiés avant la soutenance est fréquente : planifie la première soumission dès la deuxième année.',
     },

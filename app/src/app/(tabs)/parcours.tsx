@@ -24,7 +24,11 @@ function StepRow({ step }: { step: Step }) {
         {step.summary ? <P muted style={{ marginTop: 4 }}>{step.summary}</P> : null}
         <View style={{ flexDirection: 'row', marginTop: 8, gap: 12 }}>
           <Text style={{ fontSize: 13, color: C.muted }}>{done}/{step.tasks.length} tâches</Text>
-          {step.dueDate ? <Text style={{ fontSize: 13, color: C.muted }}>Échéance : {formatDate(step.dueDate)}</Text> : null}
+          {step.dueDate ? (
+            <Text style={{ fontSize: 13, color: C.muted }}>Échéance : {formatDate(step.dueDate)}</Text>
+          ) : step.suggestedDate ? (
+            <Text style={{ fontSize: 13, color: C.muted, fontStyle: 'italic' }}>Vers le {formatDate(step.suggestedDate)}</Text>
+          ) : null}
           {step.regulationNotes ? <Text style={{ fontSize: 13, color: C.primary }}>Règlement noté</Text> : null}
         </View>
       </Card>

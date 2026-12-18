@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, ScrollView } from 'react-native';
 import { Button, Card, Field, H1, P, C } from '../components/ui';
-import { getApiUrl, setApiUrl } from '../lib/api';
+import { getApiUrl, privacyUrl, setApiUrl } from '../lib/api';
 import { useStore } from '../lib/store';
 
 export default function Login() {
-  const { login } = useStore();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const { login, reset } = useStore();
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
+  const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [url, setUrl] = useState('');
@@ -22,8 +23,10 @@ export default function Login() {
     setError(null);
     try {
       await setApiUrl(url);
-      await login(mode, email.trim().toLowerCase(), password);
-      router.replace('/');
+      const mail = email.trim().toLowerCase();
+      const recovery = mode === 'reset' ? await reset(mail, code, password) : await login(mode, mail, password);
+      if (recovery) router.replace({ pathname: '/recovery-code', params: { code: recovery } });
+      else router.replace('/');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Erreur inconnue');
     } finally {
@@ -40,12 +43,21 @@ export default function Login() {
         </P>
         <Card>
           <Field label="Adresse e-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-          <Field label="Mot de passe" value={password} onChangeText={setPassword} secureTextEntry hint={mode === 'register' ? '8 caractères minimum.' : undefined} />
+          {mode === 'reset' ? (
+            <Field label="Code de récupération" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" hint="Le code affiché à la création du compte (ou le dernier généré)." />
+          ) : null}
+          <Field label={mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'} value={password} onChangeText={setPassword} secureTextEntry hint={mode !== 'login' ? '8 caractères minimum.' : undefined} />
           {error ? <P style={{ color: C.danger, marginBottom: 8 }}>{error}</P> : null}
-          <Button title={busy ? 'Patiente…' : mode === 'login' ? 'Se connecter' : 'Créer mon compte'} onPress={submit} disabled={busy || !email || password.length < 8} />
+          <Button
+            title={busy ? 'Patiente…' : mode === 'login' ? 'Se connecter' : mode === 'register' ? 'Créer mon compte' : 'Changer le mot de passe'}
+            onPress={submit}
+            disabled={busy || !email || password.length < 8 || (mode === 'reset' && code.length < 16)}
+          />
           <Button kind="secondary" title={mode === 'login' ? 'Je n’ai pas encore de compte' : 'J’ai déjà un compte'} onPress={() => setMode(mode === 'login' ? 'register' : 'login')} />
+          {mode === 'login' ? <Button kind="secondary" small title="Mot de passe oublié" onPress={() => setMode('reset')} /> : null}
         </Card>
         <Button kind="secondary" small title={showServer ? 'Masquer le serveur' : 'Adresse du serveur'} onPress={() => setShowServer(!showServer)} />
+        <Button kind="secondary" small title="Politique de confidentialité" onPress={async () => Linking.openURL(await privacyUrl())} />
         {showServer ? <Field value={url} onChangeText={setUrl} autoCapitalize="none" hint="URL de ton Worker Cloudflare (ex. https://these-api.<compte>.workers.dev)." /> : null}
       </ScrollView>
     </KeyboardAvoidingView>

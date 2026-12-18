@@ -3,13 +3,15 @@ import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, C, Card, Chip, H2, P, formatDate, today } from '../../components/ui';
 import { COUNTRY_PACKS } from '../../content';
-import { FUNDING, FUNDING_TYPES, FundingType } from '../../content/funding';
+import { FUNDING_TYPES, FundingType } from '../../content/funding';
+import { useFunding } from '../../lib/funding';
 import { newApplication } from '../../lib/applications';
 import { useStore } from '../../lib/store';
 import { APPLICATION_STATUS, Country } from '../../lib/types';
 
 function Directory() {
   const { profile, applications, saveApplication } = useStore();
+  const { items: FUNDING, updatedAt } = useFunding();
   const mine = [profile?.country, profile?.mode !== 'simple' ? profile?.partnerCountry : null].filter(Boolean) as Country[];
   const [country, setCountry] = useState<Country | 'tous'>('tous');
   const [type, setType] = useState<FundingType | 'tous'>('tous');
@@ -28,13 +30,13 @@ function Directory() {
         if (cotutelle && !f.forCotutelle) return false;
         return true;
       }),
-    [country, type, malagasy, cotutelle, onlyMine],
+    [FUNDING, country, type, malagasy, cotutelle, onlyMine],
   );
 
   return (
     <>
       <Card style={{ backgroundColor: C.warnSoft, borderColor: C.warnSoft }}>
-        <P>Programmes réels, sans montants ni dates précises car ils changent chaque année : vérifie toujours sur le site officiel. Ton école doctorale reste la première source d’information.</P>
+        <P>Programmes réels, sans montants ni dates précises car ils changent chaque année : vérifie toujours sur le site officiel. Ton école doctorale reste la première source d’information.{updatedAt ? ` Répertoire mis à jour le ${new Date(updatedAt).toLocaleDateString('fr-FR')}.` : ''}</P>
       </Card>
       <P muted>Pays de la thèse</P>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
