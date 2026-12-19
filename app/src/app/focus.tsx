@@ -1,4 +1,4 @@
-import { useKeepAwake } from 'expo-keep-awake';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
@@ -19,7 +19,11 @@ const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${St
 
 /** Écran plein, sans distraction : la tâche du moment et un minuteur de séance. */
 export default function Focus() {
-  useKeepAwake();
+  // Écran allumé pendant le focus ; échec sans gravité (navigateur sans Wake Lock, sortie très rapide).
+  useEffect(() => {
+    activateKeepAwakeAsync('focus').catch(() => {});
+    return () => { deactivateKeepAwake('focus').catch(() => {}); };
+  }, []);
   const insets = useSafeAreaInsets();
   const { steps, saveStep, addFocus } = useStore();
   const [minutes, setMinutes] = useState(25);
