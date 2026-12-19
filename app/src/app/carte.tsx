@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { motion } from '../lib/feedback';
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, ScrollViewInstance, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +20,7 @@ type Node = { step: Step; x: number; y: number; index: number; phaseStart?: stri
 function Pulse({ x, y }: { x: number; y: number }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (motion.reduced) return; // pas de pulsation infinie si l’utilisateur réduit les animations
     const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }));
     loop.start();
     return () => loop.stop();
@@ -114,7 +116,7 @@ export default function Carte() {
                   </View>
                 ) : null}
                 {isCurrent ? <Pulse x={n.x} y={n.y} /> : null}
-                <Pressable onPress={() => router.push(`/step/${n.step.id}`)} hitSlop={10} style={{
+                <Pressable onPress={() => router.push(`/step/${n.step.id}`)} hitSlop={10} accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{
                   position: 'absolute', left: n.x - size / 2, top: n.y - size / 2, width: size, height: size, borderRadius: size / 2,
                   alignItems: 'center', justifyContent: 'center',
                   backgroundColor: isDone || isCurrent ? C.primary : C.card,
@@ -124,7 +126,8 @@ export default function Carte() {
                     ? <Icon name="check" size={20} color="#fff" stroke={3} />
                     : <Text style={{ fontSize: isCurrent ? 18 : 15, fontWeight: '700', color: isCurrent ? '#fff' : C.muted }}>{n.index + 1}</Text>}
                 </Pressable>
-                <Pressable onPress={() => router.push(`/step/${n.step.id}`)} style={{
+                <Pressable onPress={() => router.push(`/step/${n.step.id}`)} accessibilityRole="button"
+                  accessibilityLabel={`Étape ${n.index + 1} : ${n.step.title}, ${isDone ? 'terminée' : n.step.status === 'in_progress' ? 'en cours' : 'à faire'}`} style={{
                   position: 'absolute', top: n.y - 22, width: w * 0.42,
                   ...(left ? { left: n.x + size / 2 + 12 } : { left: n.x - size / 2 - 12 - w * 0.42 }),
                 }}>

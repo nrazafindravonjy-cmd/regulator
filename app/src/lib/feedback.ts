@@ -1,5 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { Platform } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
+
+/** Réglage système « Réduire les animations » : on le respecte partout (WCAG 2.3.3). */
+export const motion = { reduced: false };
+AccessibilityInfo.isReduceMotionEnabled().then((v) => { motion.reduced = v; }).catch(() => {});
+AccessibilityInfo.addEventListener('reduceMotionChanged', (v) => { motion.reduced = v; });
 
 /** Retour haptique discret ; sans effet sur le web. */
 export function haptic(kind: 'tap' | 'success' | 'warn' = 'tap') {

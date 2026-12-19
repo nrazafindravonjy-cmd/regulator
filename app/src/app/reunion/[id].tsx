@@ -57,9 +57,9 @@ export default function ReunionScreen() {
             }} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 15, color: a.done ? C.muted : C.text, textDecorationLine: a.done ? 'line-through' : 'none' }}>{a.title}</Text>
-              {a.dueDate ? <Text style={{ fontSize: 12, color: C.primary, marginTop: 2 }}>Pour le {shortDate(a.dueDate)}</Text> : null}
+              {a.dueDate ? <Text style={{ fontSize: 12, color: C.link, marginTop: 2 }}>Pour le {shortDate(a.dueDate)}</Text> : null}
             </View>
-            <Pressable hitSlop={10} onPress={() => set('actions', m.actions.filter((x) => x.id !== a.id))}><Icon name="trash" size={16} color={C.faint} /></Pressable>
+            <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Supprimer cette action" onPress={() => set('actions', m.actions.filter((x) => x.id !== a.id))}><Icon name="trash" size={16} color={C.faint} /></Pressable>
           </View>
         ))}
         <View style={{ marginTop: 12 }}>

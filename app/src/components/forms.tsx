@@ -40,7 +40,7 @@ export function ItemRow({ title, subtitle, date, tag, tagColor, onPress, last }:
             <Text style={{ fontSize: 12, fontWeight: '600', color: tagColor ?? C.muted }}>{tag}</Text>
           </View>
         ) : null}
-        {date ? <Text style={{ fontSize: 13, color: C.primary, fontWeight: '600' }}>{shortDate(date)}</Text> : null}
+        {date ? <Text style={{ fontSize: 13, color: C.link, fontWeight: '600' }}>{shortDate(date)}</Text> : null}
         <Icon name="chevron" size={16} color={C.faint} />
       </View>
     </Pressable>
@@ -73,7 +73,7 @@ export function usePaged<T>(items: T[], page = 40) {
   const [n, setN] = useState(page);
   const more = items.length > n ? (
     <Pressable onPress={() => setN(n + page)} style={{ alignItems: 'center', paddingVertical: 14, minHeight: 44 }}>
-      <Text style={{ fontSize: 15, fontWeight: '600', color: C.primary }}>Afficher plus ({items.length - n} restants)</Text>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: C.link }}>Afficher plus ({items.length - n} restants)</Text>
     </Pressable>
   ) : null;
   return [items.slice(0, n), more] as const;

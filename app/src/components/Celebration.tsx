@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
-import { Celebration as C8, onCelebrate } from '../lib/feedback';
+import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Celebration as C8, motion, onCelebrate } from '../lib/feedback';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { C } from './ui';
@@ -14,19 +14,27 @@ export function CelebrationHost() {
   const t = useRef(new Animated.Value(0)).current;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => onCelebrate((c) => {
-    clearTimeout(timer.current);
-    setItem(c);
-    t.setValue(0);
-    Animated.timing(t, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
-    timer.current = setTimeout(() => setItem(null), c.big ? 3200 : 2200);
-  }), []);
+  useEffect(() => {
+    const off = onCelebrate((c) => {
+      clearTimeout(timer.current);
+      setItem(c);
+      // Lecteur d’écran : le message est lu, sinon il passerait inaperçu.
+      AccessibilityInfo.announceForAccessibility(c.subtitle ? `${c.title}. ${c.subtitle}` : c.title);
+      if (motion.reduced) t.setValue(1); // « Réduire les animations » : on affiche sans mouvement
+      else {
+        t.setValue(0);
+        Animated.timing(t, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+      }
+      timer.current = setTimeout(() => setItem(null), c.big ? 3200 : 2200);
+    });
+    return () => { off(); clearTimeout(timer.current); };
+  }, []);
 
   if (!item) return null;
   const scale = t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.6, 1.06, 1] });
   return (
-    <Pressable style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,8,12,0.55)' }]} onPress={() => setItem(null)}>
-      {Array.from({ length: N }, (_, i) => {
+    <Pressable style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(8,8,12,0.55)' }]} onPress={() => setItem(null)} accessibilityRole="button" accessibilityLabel="Fermer">
+      {!motion.reduced && Array.from({ length: N }, (_, i) => {
         const a = (i / N) * Math.PI * 2;
         const r = 120 + (i % 3) * 40;
         return (

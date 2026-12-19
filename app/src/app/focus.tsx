@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { Text } from '../components/Text';
 import { Backdrop, Button, C, Chip, RoundButton } from '../components/ui';
-import { celebrate, haptic } from '../lib/feedback';
+import { celebrate, haptic, motion } from '../lib/feedback';
 import { dayKey } from '../lib/ritual';
 import { cancelFocusEnd, scheduleFocusEnd } from '../lib/notifications';
 import { useStore } from '../lib/store';
@@ -53,7 +53,7 @@ export default function Focus() {
   }, [running]);
 
   useEffect(() => {
-    if (!running) { breath.stopAnimation(); breath.setValue(0); return; }
+    if (!running || motion.reduced) { breath.stopAnimation(); breath.setValue(0); return; }
     const loop = Animated.loop(Animated.sequence([
       Animated.timing(breath, { toValue: 1, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       Animated.timing(breath, { toValue: 0, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -106,7 +106,7 @@ export default function Focus() {
             <Circle cx={R + 12} cy={R + 12} r={R} stroke={C.primary} strokeWidth={8} fill="none" strokeLinecap="round"
               strokeDasharray={`${LEN} ${LEN}`} strokeDashoffset={LEN * (1 - progress)} />
           </Svg>
-          <Pressable onPress={toggle} style={{ alignItems: 'center' }}>
+          <Pressable onPress={toggle} style={{ alignItems: 'center' }} accessibilityRole="button" accessibilityLabel={`${running ? 'Mettre en pause' : 'Démarrer'} la séance, ${Math.ceil(left / 60)} minutes restantes`}>
             <Text style={{ fontSize: 56, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>{mmss(left)}</Text>
             <Text style={{ fontSize: 14, color: C.muted, marginTop: 2 }}>{running ? 'Toucher pour mettre en pause' : left === minutes * 60 ? 'Toucher pour commencer' : 'En pause'}</Text>
           </Pressable>

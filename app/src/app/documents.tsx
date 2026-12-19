@@ -64,7 +64,7 @@ export default function Documents() {
                   <Text style={{ fontSize: 15, color: C.text }} numberOfLines={1}>{d.name}</Text>
                   <Text style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Ajouté le {shortDate(d.added)}{d.size ? ` · ${Math.max(1, Math.round(d.size / 1024))} Ko` : ''}</Text>
                 </View>
-                <Pressable hitSlop={10} onPress={() => del(d)}><Icon name="trash" size={16} color={C.faint} /></Pressable>
+                <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={`Supprimer ${d.name}`} onPress={() => del(d)}><Icon name="trash" size={16} color={C.faint} /></Pressable>
               </Pressable>
             ))}
           </Card>

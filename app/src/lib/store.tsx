@@ -35,7 +35,8 @@ type Store = {
   login: (mode: 'login' | 'register', email: string, password: string) => Promise<string | null>;
   reset: (email: string, code: string, newPassword: string) => Promise<string>;
   logout: () => Promise<void>;
-  startJourney: (profile: Profile) => void;
+  /** Renvoie false si un parcours existe déjà (récupéré d’un autre appareil) : rien n’est écrasé. */
+  startJourney: (profile: Profile) => boolean;
   saveProfile: (profile: Profile) => void;
   /** Enregistre le profil et ajoute les étapes liées à un changement de pays, cotutelle ou transfert. */
   updateJourney: (profile: Profile) => number;
@@ -59,7 +60,7 @@ type Store = {
   deleteJournal: (id: string) => void;
   saveApplication: (a: Application) => void;
   deleteApplication: (id: string) => void;
-  sync: () => Promise<void>;
+  sync: () => Promise<boolean>;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -73,7 +74,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [activity, setActivity] = useState<string[]>([]);
   const [focusLog, setFocusLog] = useState<Record<string, number>>({});
   const stateRef = useRef(state);
-  stateRef.current = state;
+  // stateRef est la source de vérité immédiate ; React n’en garde qu’une copie pour l’affichage.
+  const commit = useCallback((next: LocalState | ((s: LocalState) => LocalState)) => {
+    const value = typeof next === 'function' ? next(stateRef.current) : next;
+    stateRef.current = value;
+    setState(value);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -81,7 +87,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       try {
         const raw = await AsyncStorage.getItem(STATE_KEY);
         const parsed = raw ? (JSON.parse(raw) as LocalState) : null;
-        if (parsed && parsed.records && Array.isArray(parsed.dirty)) setState({ ...EMPTY, ...parsed });
+        if (parsed && parsed.records && Array.isArray(parsed.dirty)) commit({ ...EMPTY, ...parsed });
       } catch {}
       try {
         const act = await AsyncStorage.getItem(ACTIVITY_KEY);
@@ -117,7 +123,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const write = useCallback((items: { id: string; kind: RecordKind; data: unknown; deleted?: boolean }[]) => {
-    setState((s) => {
+    commit((s) => {
       const records = { ...s.records };
       const dirty = new Set(s.dirty);
       const now = Date.now();
@@ -132,15 +138,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const syncing$ = useRef<Promise<void> | null>(null);
+  const syncing$ = useRef<Promise<boolean> | null>(null);
   const sync = useCallback(async () => {
     // Une seule synchronisation à la fois ; un appel pendant qu’elle tourne attend la même.
     if (syncing$.current) return syncing$.current;
     syncing$.current = runSync().finally(() => { syncing$.current = null; });
     return syncing$.current;
   }, []);
-  const runSync = async () => {
-    if (!(await api.getToken())) return;
+  /** Renvoie true seulement si l’envoi et la réception ont réussi. */
+  const runSync = async (): Promise<boolean> => {
+    if (!(await api.getToken())) return false;
     setSyncing(true);
     setLastSyncError(null);
     try {
@@ -148,7 +155,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const toPush = s.dirty.map((id) => s.records[id]).filter(Boolean);
       if (toPush.length) await api.push(toPush);
       const { records, cursor } = await api.pull(s.cursor);
-      setState((cur) => {
+      commit((cur) => {
         const merged = { ...cur.records };
         for (const r of records) {
           const local = merged[r.id];
@@ -157,7 +164,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // On ne retire du lot « à envoyer » que ce qui n’a pas changé pendant la synchro.
         const pushed = new Map(toPush.map((r) => [r.id, r.updatedAt]));
         const dirty = cur.dirty.filter((id) => pushed.get(id) !== cur.records[id]?.updatedAt);
-        return { records: merged, dirty, cursor };
+        const next = { records: merged, dirty, cursor };
+        return next;
       });
     } catch (e) {
       if (e instanceof api.ApiError && e.status === 401) {
@@ -165,18 +173,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await api.clearToken();
         setLoggedIn(false);
         setLastSyncError('Session expirée : reconnecte-toi pour reprendre la synchronisation. Rien n’est perdu.');
+        return false;
       } else {
         setLastSyncError(e instanceof Error ? e.message : String(e));
         // Nouvelle tentative automatique : 30 s, 1 min, 2 min… jusqu’à 10 min.
         failures.current += 1;
         clearTimeout(retry.current);
         retry.current = setTimeout(() => sync(), Math.min(600000, 30000 * 2 ** (failures.current - 1)));
-        return;
+        return false;
       }
     } finally {
       setSyncing(false);
     }
     failures.current = 0;
+    return true;
   };
   const failures = useRef(0);
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -245,10 +255,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (previous && previous !== email.trim().toLowerCase()) {
         await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
         clearVault(); cancelReminders();
-        stateRef.current = EMPTY; setState(EMPTY); setActivity([]); setFocusLog({});
+        commit(EMPTY); setActivity([]); setFocusLog({});
       }
       setLoggedIn(true);
-      await sync();
+      const ok = await sync();
+      // Compte existant sur un nouvel appareil : sans ses données, l’accueil proposerait un parcours neuf
+      // qui écraserait celui du serveur. On bloque donc tant que la première récupération n’a pas réussi.
+      if (!ok && mode === 'login' && !stateRef.current.records.profile) {
+        throw new Error('Connexion réussie, mais impossible de récupérer tes données. Vérifie ta connexion et réessaie.');
+      }
       return code;
     },
     reset: async (email, code, newPassword) => {
@@ -257,10 +272,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (previous && previous !== email.trim().toLowerCase()) {
         await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
         clearVault(); cancelReminders();
-        stateRef.current = EMPTY; setState(EMPTY); setActivity([]); setFocusLog({});
+        commit(EMPTY); setActivity([]); setFocusLog({});
       }
       setLoggedIn(true);
-      await sync();
+      const ok = await sync();
+      if (!ok && !stateRef.current.records.profile) {
+        throw new Error('Mot de passe changé, mais impossible de récupérer tes données. Vérifie ta connexion puis connecte-toi.');
+      }
       return next;
     },
     logout: async () => {
@@ -268,16 +286,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
       clearVault();
       cancelReminders();
-      setState(EMPTY);
+      commit(EMPTY);
       setActivity([]);
       setFocusLog({});
       setLoggedIn(false);
     },
     startJourney: (p) => {
+      const existing = stateRef.current.records.profile;
+      if (existing && !existing.deleted) return false;
       write([
         { id: 'profile', kind: 'profile', data: { ...p, contentVersion: CONTENT_VERSION } },
         ...buildJourney(p).map((s) => ({ id: s.id, kind: 'step' as const, data: s })),
       ]);
+      return true;
     },
     saveProfile: (p) => write([{ id: 'profile', kind: 'profile', data: p }]),
     updateJourney: (p) => {
@@ -299,7 +320,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
       clearVault();
       cancelReminders();
-      setState(EMPTY);
+      commit(EMPTY);
       setActivity([]);
       setFocusLog({});
       setLoggedIn(false);

@@ -96,7 +96,7 @@ export default function Budget() {
               <Text style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>{shortDate(e.date)} · {e.category}</Text>
             </View>
             <Text style={{ fontSize: 15, fontWeight: '700', color: e.amount >= 0 ? C.glow : C.text }}>{e.amount >= 0 ? '+' : ''}{fmt(e.amount, cur)}</Text>
-            <Pressable hitSlop={10} onPress={() => Alert.alert('Supprimer cette opération ?', e.label, [
+            <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel={`Supprimer ${e.label}`} onPress={() => Alert.alert('Supprimer cette opération ?', e.label, [
               { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => deleteItem('expense', e.id) },
             ])}><Icon name="trash" size={16} color={C.faint} /></Pressable>
           </View>

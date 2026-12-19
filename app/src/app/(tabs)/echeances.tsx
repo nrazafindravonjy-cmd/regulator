@@ -49,7 +49,7 @@ export default function Echeances() {
       {!items.length ? (
         <Card>
           <P muted>Aucune échéance pour l’instant. Dans Profil, « Appliquer les échéances suggérées » date tout ton parcours en un geste ; tu peux aussi dater chaque étape ou tâche.</P>
-          <Pressable onPress={() => router.push('/profil')}><Text style={{ color: C.primary, marginTop: 10, fontWeight: '500' }}>Aller au profil</Text></Pressable>
+          <Pressable onPress={() => router.push('/profil')}><Text style={{ color: C.link, marginTop: 10, fontWeight: '500' }}>Aller au profil</Text></Pressable>
         </Card>
       ) : null}
       {late.length ? <View style={{ paddingHorizontal: 6, marginTop: 8 }}><Label>En retard</Label></View> : null}

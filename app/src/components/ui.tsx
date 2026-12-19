@@ -4,7 +4,7 @@ import React from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { haptic } from '../lib/feedback';
+import { haptic, motion } from '../lib/feedback';
 import { dayKey } from '../lib/ritual';
 import { Icon, IconName } from './Icon';
 
@@ -17,11 +17,13 @@ export const C = {
   muted: '#8E8E9C',
   faint: '#75758C',
   border: '#272733',
-  primary: '#7C6CFF',
+  primary: '#6B5AF0',
+  /** Texte couleur marque : 5,4:1 minimum sur tous les fonds (WCAG AA). */
+  link: '#9488FF',
   onPrimary: '#FFFFFF',
   primarySoft: '#221E3D',
   glow: '#B4AAFF',
-  success: '#7C6CFF',
+  success: '#6B5AF0',
   successSoft: '#221E3D',
   warn: '#E8B04F',
   warnSoft: '#2B2314',
@@ -116,7 +118,7 @@ export function Label({ children, action, onAction }: { children: React.ReactNod
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
       <Text style={s.label}>{children}</Text>
-      {action ? <Pressable onPress={onAction} hitSlop={10}><Text style={{ color: C.primary, fontSize: 15, fontWeight: '500' }}>{action}</Text></Pressable> : null}
+      {action ? <Pressable onPress={onAction} hitSlop={10}><Text style={{ color: C.link, fontSize: 15, fontWeight: '500' }}>{action}</Text></Pressable> : null}
     </View>
   );
 }
@@ -226,7 +228,7 @@ export function Field({ label, hint, ...props }: TextInputProps & { label?: stri
 
 export function Chip({ label, active, onPress, color }: { label: string; active?: boolean; onPress?: () => void; color?: string }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: color ?? C.primary, borderColor: color ?? C.primary }]}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: !!active }} style={[s.chip, active && { backgroundColor: color ?? C.primary, borderColor: color ?? C.primary }]}>
       <Text style={{ color: active ? C.onPrimary : C.text, fontSize: 14, fontWeight: active ? '600' : '400' }}>{label}</Text>
     </Pressable>
   );
@@ -261,6 +263,7 @@ export function Checkbox({ checked, onPress }: { checked: boolean; onPress: () =
 export function Appear({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
   const t = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
+    if (motion.reduced) { t.setValue(1); return; }
     Animated.timing(t, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, []);
   return <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;

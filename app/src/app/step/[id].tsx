@@ -40,8 +40,8 @@ function TaskRow({ task, onChange, onDelete, editing }: { task: Task; onChange: 
         <View style={{ marginRight: 12, marginTop: 1 }}><Checkbox checked={task.done} onPress={() => onChange({ ...task, done: !task.done })} /></View>
         <Pressable style={{ flex: 1 }} onPress={() => setOpen(!open)}>
           <Text style={{ fontSize: 15, color: task.done ? C.muted : C.text, textDecorationLine: task.done ? 'line-through' : 'none' }}>{task.title}</Text>
-          {task.dueDate ? <Text style={{ fontSize: 12, color: C.primary, marginTop: 2 }}>Échéance : {task.dueDate}</Text> : null}
-          {!open && task.details ? <Text style={{ fontSize: 13, color: C.primary, marginTop: 3 }}>Comment faire</Text> : null}
+          {task.dueDate ? <Text style={{ fontSize: 12, color: C.link, marginTop: 2 }}>Échéance : {task.dueDate}</Text> : null}
+          {!open && task.details ? <Text style={{ fontSize: 13, color: C.link, marginTop: 3 }}>Comment faire</Text> : null}
         </Pressable>
       </View>
       {open ? (
@@ -129,7 +129,7 @@ export default function StepScreen() {
             <View style={{ height: 12 }} />
             <H1>{draft.title}</H1>
             {draft.summary ? <P muted style={{ fontSize: 16 }}>{draft.summary}</P> : null}
-            {draft.timing ? <Text style={{ fontSize: 13, color: C.primary, marginTop: 8, fontWeight: '500' }}>{draft.timing}</Text> : null}
+            {draft.timing ? <Text style={{ fontSize: 13, color: C.link, marginTop: 8, fontWeight: '500' }}>{draft.timing}</Text> : null}
           </View>
         </>
       )}

@@ -35,7 +35,7 @@ export default function CandidatureScreen() {
           <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <View style={{ marginRight: 12 }}><Checkbox checked={c.done} onPress={() => set('checklist', a.checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)))} /></View>
             <Text style={{ flex: 1, fontSize: 15, color: c.done ? C.muted : C.text }}>{c.title}</Text>
-            <Pressable onPress={() => set('checklist', a.checklist.filter((x) => x.id !== c.id))}><Text style={{ color: C.danger, padding: 4 }}>✕</Text></Pressable>
+            <Pressable hitSlop={12} accessibilityRole="button" accessibilityLabel={`Retirer ${c.title}`} onPress={() => set('checklist', a.checklist.filter((x) => x.id !== c.id))}><Text style={{ color: C.danger, padding: 4 }}>✕</Text></Pressable>
           </View>
         ))}
         <View style={{ marginTop: 10 }}>
