@@ -8,7 +8,7 @@ const SecureStore = Platform.OS === 'web'
   : Secure;
 import { SyncRecord } from './types';
 
-const DEFAULT_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
+const DEFAULT_API = process.env.EXPO_PUBLIC_API_URL ?? 'https://my-phd-journey-api.n-razafindravonjy.workers.dev';
 const TOKEN_KEY = 'auth_token';
 const URL_KEY = 'api_url';
 const EMAIL_KEY = 'account_email';
