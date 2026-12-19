@@ -1,10 +1,10 @@
 export const PRIVACY_HTML = `<!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Thésard – Politique de confidentialité</title>
+<title>My PhD Journey – Politique de confidentialité</title>
 <style>body{font:16px/1.6 system-ui,sans-serif;max-width:720px;margin:2rem auto;padding:0 1rem;color:#1d1d1f}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6rem}</style></head>
 <body>
-<h1>Politique de confidentialité de Thésard</h1>
-<p>Thésard est une application d’organisation du parcours doctoral. Elle ne contient aucune intelligence artificielle, aucune publicité et aucun outil de mesure d’audience.</p>
+<h1>Politique de confidentialité de My PhD Journey</h1>
+<p>My PhD Journey est une application d’organisation du parcours doctoral. Elle ne contient aucune intelligence artificielle, aucune publicité et aucun outil de mesure d’audience.</p>
 <h2>Données collectées</h2>
 <p>Ton adresse e-mail et ton mot de passe (stocké uniquement sous forme chiffrée irréversible), ainsi que les contenus que tu saisis : profil de thèse, étapes, tâches, notes, journal, candidatures, réunions, chapitres, publications, contacts que tu enregistres, opérations de budget et humeur du jour. Ces données servent uniquement à les synchroniser entre tes appareils. L’humeur est une donnée personnelle sensible : elle n’est jamais partagée et tu peux simplement ne pas la renseigner.</p>
 <h2>Lien de partage</h2>

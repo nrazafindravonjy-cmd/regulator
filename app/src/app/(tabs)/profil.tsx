@@ -146,7 +146,7 @@ export default function ProfilScreen() {
         <P muted>Chaque étape a une échéance indicative calculée à partir de ta date de début et de la durée habituelle du doctorat. Tu peux les reporter toutes d’un coup comme échéances réelles, puis les ajuster une par une.</P>
         <Button kind="secondary" small title="Activer les rappels" onPress={async () => {
           const ok = await ensurePermission(true);
-          Alert.alert('Rappels', ok ? 'Les rappels sont activés sur cet appareil.' : 'Les notifications sont refusées. Autorise-les pour Thésard dans les réglages du téléphone.');
+          Alert.alert('Rappels', ok ? 'Les rappels sont activés sur cet appareil.' : 'Les notifications sont refusées. Autorise-les pour My PhD Journey dans les réglages du téléphone.');
         }} />
         <Button kind="secondary" small title="Appliquer les échéances suggérées" onPress={() => {
           const n = applySuggestedDates();

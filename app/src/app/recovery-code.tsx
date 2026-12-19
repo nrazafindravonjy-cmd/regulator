@@ -15,7 +15,7 @@ export default function RecoveryCode() {
         <Text selectable style={{ fontSize: 24, fontWeight: '700', letterSpacing: 2, color: C.link }}>{code}</Text>
       </Card>
       <P muted>Note-le sur papier ou dans un gestionnaire de mots de passe. Il ne fonctionne qu’une fois : après une récupération, un nouveau code te sera donné.</P>
-      <Button kind="secondary" title="Copier ou partager le code" onPress={() => Share.share({ message: `Code de récupération Thésard : ${code}` })} />
+      <Button kind="secondary" title="Copier ou partager le code" onPress={() => Share.share({ message: `Code de récupération My PhD Journey : ${code}` })} />
       <Button title="J’ai noté mon code" onPress={() => router.replace('/')} />
     </Screen>
   );

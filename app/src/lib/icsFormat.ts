@@ -4,7 +4,7 @@ import { Deadline } from './deadlines';
 function uid(d: Deadline) {
   let h = 5381;
   for (const ch of `${d.target}|${d.title}|${d.reminderTitle}`) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
-  return `thesard-${h.toString(36)}@thesard.app`;
+  return `myphdjourney-${h.toString(36)}@myphdjourney.app`;
 }
 
 /** Pliage RFC 5545 : au plus 75 octets par ligne, suite précédée d’une espace (sans couper un caractère UTF-8). */
@@ -30,7 +30,7 @@ const nextDay = (d: string) => {
 /** Fichier iCalendar (RFC 5545) : un événement « journée entière » par échéance, avec alarme la veille. */
 export function buildIcs(items: Deadline[]): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Thesard//Echeances//FR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Thésard'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//MyPhDJourney//Echeances//FR', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:My PhD Journey'];
   items.forEach((d) => {
     lines.push(
       'BEGIN:VEVENT',

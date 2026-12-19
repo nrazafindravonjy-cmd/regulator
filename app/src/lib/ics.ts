@@ -9,5 +9,5 @@ export async function exportCalendar(all: Deadline[]): Promise<string | null> {
   const items = all.filter((d) => d.date >= today);
   if (!items.length) return 'Aucune échéance à venir à exporter.';
   const ics = buildIcs(items);
-  return shareTextFile('thesard-echeances.ics', ics, 'text/calendar', 'com.apple.ical.ics');
+  return shareTextFile('myphdjourney-echeances.ics', ics, 'text/calendar', 'com.apple.ical.ics');
 }

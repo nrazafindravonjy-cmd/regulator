@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { Linking, Image } from 'react-native';
 import { Button, Card, Field, P, C, Screen } from '../components/ui';
 import { getApiUrl, privacyUrl, setApiUrl } from '../lib/api';
 import { useStore } from '../lib/store';
@@ -35,7 +35,8 @@ export default function Login() {
   };
 
   return (
-      <Screen title="Thésard" subtitle="Chaque étape du doctorat, expliquée et suivie.">
+      <Screen title="My PhD Journey" subtitle="Chaque étape du doctorat, expliquée et suivie.">
+        <Image source={require('../../assets/icon.png')} accessibilityIgnoresInvertColors style={{ width: 72, height: 72, borderRadius: 18, marginBottom: 16, marginLeft: 4 }} accessibilityLabel="Logo My PhD Journey" />
         <Card>
           <Field label="Adresse e-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
           {mode === 'reset' ? (

@@ -48,6 +48,6 @@ li.in_progress em{color:#E8B04F}footer{color:#55556A;font-size:12px;margin-top:3
 ${chapters.length ? `<h2>Rédaction</h2><ul>${chapters.map((c) => `<li><span>${esc(c.title)}</span><em>${esc(c.current)} / ${esc(c.target)} ${unit}</em></li>`).join('')}</ul>` : ''}
 ${pubs.length ? `<h2>Publications et communications</h2><ul>${pubs.map((p) => `<li><span>${esc(p.title || 'Sans titre')}${p.venue ? ` — ${esc(p.venue)}` : ''}</span><em>${esc(PUB[p.status] ?? '')}</em></li>`).join('')}</ul>` : ''}
 ${phases}
-<footer>Vue en lecture seule partagée depuis Thésard. Le journal, les notes, le budget et les contacts ne sont jamais partagés.</footer>
+<footer>Vue en lecture seule partagée depuis My PhD Journey. Le journal, les notes, le budget et les contacts ne sont jamais partagés.</footer>
 </main></body></html>`;
 }
