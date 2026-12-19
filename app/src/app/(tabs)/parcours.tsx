@@ -5,6 +5,7 @@ import { Text } from '../../components/Text';
 import { Icon } from '../../components/Icon';
 import { Badge, Button, C, Card, Label, P, Pill, ProgressBar, RoundButton, Screen, StatRow, shortDate } from '../../components/ui';
 import { describeJourney } from '../../content';
+import { dailyMessage, dayKey, greeting, streakOf } from '../../lib/ritual';
 import { useStore } from '../../lib/store';
 import { PHASES, Step } from '../../lib/types';
 
@@ -29,7 +30,7 @@ function StepLine({ step, last }: { step: Step; last: boolean }) {
 }
 
 export default function Parcours() {
-  const { steps, profile, addStep } = useStore();
+  const { steps, profile, addStep, activity, focusMinutes } = useStore();
   const [showHidden, setShowHidden] = useState(false);
   const [openSituations, setOpenSituations] = useState(false);
   const active = steps.filter((s) => !s.hidden && s.phase !== 'situations');
@@ -40,12 +41,43 @@ export default function Parcours() {
   const days = profile ? Math.max(0, Math.floor((Date.now() - new Date(profile.startDate).getTime()) / 86400000)) : 0;
   const corePhases = PHASES.filter((p) => p.id !== 'situations');
 
+  const streak = streakOf(activity);
+  const todayActive = activity.includes(dayKey());
+
   return (
     <Screen
       title="Parcours"
       subtitle={profile ? `${describeJourney(profile)} · depuis ${shortDate(profile.startDate)}` : undefined}
       right={<RoundButton icon="calendar" label="Échéances" onPress={() => router.push('/echeances')} />}
     >
+      <Card style={{ backgroundColor: C.card2 }}>
+        <Text style={{ fontSize: 26, fontWeight: '700', color: C.text }}>{greeting(profile?.name)}</Text>
+        <Text style={{ fontSize: 15, color: C.muted, marginTop: 4 }}>
+          {`Jour ${days + 1} de ta thèse`}{todayActive ? ' · journée déjà lancée' : ''}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 14 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: streak ? C.warnSoft : C.card, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 }}>
+            <Icon name="flame" size={16} color={streak ? C.warn : C.faint} />
+            <Text style={{ fontSize: 14, fontWeight: '700', color: streak ? C.warn : C.muted }}>{streak ? `${streak} jour${streak > 1 ? 's' : ''} d’affilée` : 'Lance ta série aujourd’hui'}</Text>
+          </View>
+          {focusMinutes ? <Text style={{ fontSize: 13, color: C.muted }}>{Math.round(focusMinutes / 60 * 10) / 10} h de focus</Text> : null}
+        </View>
+        <Text style={{ fontSize: 15, color: C.text, marginTop: 14, fontStyle: 'italic' }}>{dailyMessage()}</Text>
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
+        <Pressable onPress={() => router.push('/carte')} style={({ pressed }) => ({ flex: 1, backgroundColor: C.card, borderRadius: 24, padding: 18, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          <Icon name="map" size={22} color={C.glow} />
+          <Text style={{ fontSize: 16, fontWeight: '700', color: C.text, marginTop: 10 }}>Carte</Text>
+          <Text style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>Voir le chemin</Text>
+        </Pressable>
+        <Pressable onPress={() => router.push('/focus')} style={({ pressed }) => ({ flex: 1, backgroundColor: C.primary, borderRadius: 24, padding: 18, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+          <Icon name="focus" size={22} color="#fff" />
+          <Text style={{ fontSize: 16, fontWeight: '700', color: '#fff', marginTop: 10 }}>Focus</Text>
+          <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>Séance minutée</Text>
+        </Pressable>
+      </View>
+
       <Card>
         <Text style={{ fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.5 }} numberOfLines={2}>{profile?.thesisTitle || 'Ma thèse'}</Text>
         <Text style={{ fontSize: 14, color: C.muted, marginTop: 4, marginBottom: 12 }}>

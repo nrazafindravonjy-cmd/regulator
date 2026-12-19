@@ -1,9 +1,10 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { haptic } from '../lib/feedback';
 import { Icon, IconName } from './Icon';
 
 /** Palette sombre : fond presque noir, surfaces anthracite, accent violet électrique. */
@@ -81,7 +82,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true }
       {scroll ? (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {head}
-          <View style={{ paddingHorizontal: 16 }}>{children}</View>
+          <View style={{ paddingHorizontal: 16 }}><Appear>{children}</Appear></View>
         </ScrollView>
       ) : (
         <View style={{ flex: 1 }}>{head}<View style={{ flex: 1, paddingHorizontal: 16 }}>{children}</View></View>
@@ -200,8 +201,8 @@ export function Button({ title, onPress, kind = 'primary', small, disabled }: {
     <Pressable
       accessibilityRole="button"
       disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [s.btn, small && s.btnSmall, kind === 'secondary' && { borderWidth: 1, borderColor: C.border }, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 }]}
+      onPress={() => { haptic(); onPress(); }}
+      style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.97 : 1 }] }, s.btn, small && s.btnSmall, kind === 'secondary' && { borderWidth: 1, borderColor: C.border }, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.8 : 1 }]}
     >
       <Text style={[s.btnText, { color: fg }, small && { fontSize: 14 }]}>{title}</Text>
     </Pressable>
@@ -239,12 +240,29 @@ export function ProgressBar({ value }: { value: number }) {
 }
 
 export function Checkbox({ checked, onPress }: { checked: boolean; onPress: () => void }) {
+  const scale = React.useRef(new Animated.Value(1)).current;
+  const press = () => {
+    haptic(checked ? 'tap' : 'success');
+    scale.setValue(0.7);
+    Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+    onPress();
+  };
   return (
-    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} hitSlop={8}
-      style={[s.check, checked && { backgroundColor: C.primary, borderColor: C.primary }]}>
-      {checked ? <Icon name="check" size={14} color={C.onPrimary} stroke={3} /> : null}
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={press} hitSlop={8}>
+      <Animated.View style={[s.check, checked && { backgroundColor: C.primary, borderColor: C.primary }, { transform: [{ scale }] }]}>
+        {checked ? <Icon name="check" size={14} color={C.onPrimary} stroke={3} /> : null}
+      </Animated.View>
     </Pressable>
   );
+}
+
+/** Apparition douce du contenu à l’ouverture d’un écran. */
+export function Appear({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
+  const t = React.useRef(new Animated.Value(0)).current;
+  React.useEffect(() => {
+    Animated.timing(t, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, []);
+  return <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;
 }
 
 export const isValidDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v).getTime());

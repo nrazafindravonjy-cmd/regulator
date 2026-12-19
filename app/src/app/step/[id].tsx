@@ -4,6 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate } from '../../components/ui';
 import { newId } from '../../lib/id';
+import { celebrate } from '../../lib/feedback';
 import { useStore } from '../../lib/store';
 import { PHASES, Step, StepStatus, Task } from '../../lib/types';
 
@@ -85,6 +86,29 @@ export default function StepScreen() {
 
   if (!draft) return <Screen back><P>Étape introuvable.</P></Screen>;
   const set = <K extends keyof Step>(k: K, v: Step[K]) => setDraft({ ...draft, [k]: v });
+
+  // Applique un changement et fête la fin d’une étape, puis d’une phase.
+  const apply = (next: Step) => {
+    if (next.status !== 'done' && draft.status === 'done') { setDraft(next); return; }
+    if (next.status === 'done' && draft.status !== 'done') {
+      const phaseSteps = steps.filter((s) => s.phase === next.phase && !s.hidden && s.id !== next.id);
+      const phaseDone = next.phase !== 'situations' && phaseSteps.every((s) => s.status === 'done');
+      const ph = PHASES.find((p) => p.id === next.phase)!;
+      celebrate(phaseDone
+        ? { title: 'Phase terminée !', subtitle: `« ${ph.label} » est bouclée. Bravo pour ce cap.`, big: true }
+        : { title: 'Étape terminée', subtitle: next.title });
+    }
+    setDraft(next);
+  };
+  const changeTasks = (tasks: Task[]) => {
+    const all = tasks.length > 0 && tasks.every((t) => t.done);
+    const any = tasks.some((t) => t.done);
+    let status = draft.status;
+    if (all && status !== 'done') status = 'done';
+    else if (!all && status === 'done') status = 'in_progress';
+    else if (any && status === 'todo') status = 'in_progress';
+    apply({ ...draft, tasks, status });
+  };
   const phase = PHASES.find((p) => p.id === draft.phase)!;
   const done = draft.tasks.filter((t) => t.done).length;
 
@@ -122,7 +146,7 @@ export default function StepScreen() {
 
       <Card>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {STATUSES.map((s) => <Chip key={s.id} label={s.label} color={s.color} active={draft.status === s.id} onPress={() => set('status', s.id)} />)}
+          {STATUSES.map((s) => <Chip key={s.id} label={s.label} color={s.color} active={draft.status === s.id} onPress={() => apply({ ...draft, status: s.id })} />)}
         </View>
         <Field
           label="Échéance de l’étape"
@@ -153,7 +177,7 @@ export default function StepScreen() {
             key={t.id}
             task={t}
             editing={editing}
-            onChange={(nt) => set('tasks', draft.tasks.map((x) => (x.id === t.id ? nt : x)))}
+            onChange={(nt) => changeTasks(draft.tasks.map((x) => (x.id === t.id ? nt : x)))}
             onDelete={() => set('tasks', draft.tasks.filter((x) => x.id !== t.id))}
           />
         ))}

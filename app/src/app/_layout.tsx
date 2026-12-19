@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
+import { CelebrationHost } from '../components/Celebration';
 import { C } from '../components/ui';
 import { StoreProvider } from '../lib/store';
 
@@ -16,7 +17,8 @@ export default function RootLayout() {
   return (
     <StoreProvider>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade_from_bottom' }} />
+      <CelebrationHost />
     </StoreProvider>
   );
 }

@@ -4,9 +4,11 @@ import { CONTENT_VERSION, buildJourney, extendJourney } from '../content';
 import * as api from './api';
 import { newId } from './id';
 import { rescheduleReminders } from './notifications';
+import { dayKey } from './ritual';
 import { Application, JournalEntry, Profile, RecordKind, Step, SyncRecord } from './types';
 
 const STATE_KEY = 'local_state_v1';
+const ACTIVITY_KEY = 'activity_v1';
 
 type LocalState = {
   records: Record<string, SyncRecord>;
@@ -37,6 +39,9 @@ type Store = {
   applySuggestedDates: () => number;
   /** Remet l’app à zéro sur cet appareil (après suppression du compte). */
   wipeLocal: () => Promise<void>;
+  activity: string[];
+  focusMinutes: number;
+  addFocus: (minutes: number) => void;
   saveStep: (step: Step) => void;
   addStep: (phase: Step['phase']) => Step;
   deleteStep: (id: string) => void;
@@ -55,6 +60,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [loggedIn, setLoggedIn] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
+  const [activity, setActivity] = useState<string[]>([]);
+  const [focusMinutes, setFocusMinutes] = useState(0);
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -63,6 +70,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const raw = await AsyncStorage.getItem(STATE_KEY);
       if (raw) setState(JSON.parse(raw));
       setLoggedIn(!!(await api.getToken()));
+      const act = await AsyncStorage.getItem(ACTIVITY_KEY);
+      if (act) { const a = JSON.parse(act); setActivity(a.days ?? []); setFocusMinutes(a.focus ?? 0); }
       setReady(true);
     })();
   }, []);
@@ -70,6 +79,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (ready) AsyncStorage.setItem(STATE_KEY, JSON.stringify(state));
   }, [state, ready]);
+
+  // Jours actifs et temps de focus : gardés sur l’appareil pour le rituel quotidien.
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(ACTIVITY_KEY, JSON.stringify({ days: activity, focus: focusMinutes }));
+  }, [activity, focusMinutes, ready]);
+  const markActive = useCallback(() => {
+    const d = dayKey();
+    setActivity((a) => (a.includes(d) ? a : [...a, d].slice(-400)));
+  }, []);
 
   const write = useCallback((items: { id: string; kind: RecordKind; data: unknown; deleted?: boolean }[]) => {
     setState((s) => {
@@ -166,8 +184,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     logout: async () => {
       await api.clearToken();
-      await AsyncStorage.removeItem(STATE_KEY);
+      await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY]);
       setState(EMPTY);
+      setActivity([]);
+      setFocusMinutes(0);
       setLoggedIn(false);
     },
     startJourney: (p) => {
@@ -193,11 +213,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     wipeLocal: async () => {
       await api.clearToken();
-      await AsyncStorage.removeItem(STATE_KEY);
+      await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY]);
       setState(EMPTY);
+      setActivity([]);
+      setFocusMinutes(0);
       setLoggedIn(false);
     },
-    saveStep: (s) => write([{ id: s.id, kind: 'step', data: s }]),
+    activity,
+    focusMinutes,
+    addFocus: (min) => { setFocusMinutes((m) => m + min); markActive(); },
+    saveStep: (s) => { markActive(); write([{ id: s.id, kind: 'step', data: s }]); },
     addStep: (phase) => {
       const inPhase = steps.filter((s) => s.phase === phase);
       const order = inPhase.length ? Math.max(...inPhase.map((s) => s.order)) + 0.5 : steps.length;
@@ -210,7 +235,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return s;
     },
     deleteStep: (id) => write([{ id, kind: 'step', data: null, deleted: true }]),
-    saveJournal: (e) => write([{ id: e.id, kind: 'journal', data: e }]),
+    saveJournal: (e) => { markActive(); write([{ id: e.id, kind: 'journal', data: e }]); },
     deleteJournal: (id) => write([{ id, kind: 'journal', data: null, deleted: true }]),
     saveApplication: (a) => write([{ id: a.id, kind: 'application', data: a }]),
     deleteApplication: (id) => write([{ id, kind: 'application', data: null, deleted: true }]),
