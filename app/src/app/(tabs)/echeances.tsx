@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { C, Card, Label, P, Screen, StatRow, today } from '../../components/ui';
 import { useStore } from '../../lib/store';
 

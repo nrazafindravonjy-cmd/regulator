@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate } from '../../components/ui';
 import { newId } from '../../lib/id';
 import { useStore } from '../../lib/store';

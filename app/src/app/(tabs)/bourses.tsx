@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { Button, C, Card, Chip, Label, P, Pill, Screen, StatRow, formatDate, today } from '../../components/ui';
 import { COUNTRY_PACKS } from '../../content';
 import { FUNDING_TYPES, FundingType } from '../../content/funding';

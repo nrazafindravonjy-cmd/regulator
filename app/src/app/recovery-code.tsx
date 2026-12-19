@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Share, Text } from 'react-native';
+import { Share } from 'react-native';
+import { Text } from '../components/Text';
 import { Button, C, Card, P, Screen } from '../components/ui';
 
 /** Affiche le code de récupération une seule fois. */

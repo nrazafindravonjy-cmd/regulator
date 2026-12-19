@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './Icon';
 
@@ -259,7 +260,7 @@ export function shortDate(d: string) {
 }
 
 const s = StyleSheet.create({
-  title: { fontSize: 46, fontWeight: '400', color: C.text, letterSpacing: -1.6 },
+  title: { fontSize: 46, fontWeight: '800', color: C.text, letterSpacing: -1.6 },
   subtitle: { fontSize: 15, color: C.muted, marginTop: 4 },
   round: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center', ...shadow },
   card: { backgroundColor: C.card, borderRadius: 28, padding: 20, marginBottom: 12, ...shadow },
@@ -276,7 +277,7 @@ const s = StyleSheet.create({
   btnText: { fontSize: 16, fontWeight: '600' },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: C.muted, marginBottom: 6, letterSpacing: 1, textTransform: 'uppercase' },
   hint: { fontSize: 12, color: C.muted, marginTop: 6 },
-  input: { backgroundColor: C.card2, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, color: C.text, borderWidth: 1, borderColor: C.border },
+  input: { backgroundColor: C.card2, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, fontFamily: 'HankenGrotesk_400Regular', color: C.text, borderWidth: 1, borderColor: C.border },
   chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: C.border, marginRight: 8, marginBottom: 8, backgroundColor: C.card2 },
   barBg: { height: 6, backgroundColor: C.border, borderRadius: 3, overflow: 'hidden' },
   barFg: { height: 6, backgroundColor: C.primary, borderRadius: 3 },

@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Alert, Linking, Share, Text, View } from 'react-native';
+import { Alert, Linking, Share, View } from 'react-native';
+import { Text } from '../../components/Text';
 import { JourneyPicker } from '../../components/JourneyPicker';
 import { Button, C, Card, Field, Label, P, Pill, Row, Screen, StatRow, isValidDate, shortDate } from '../../components/ui';
 import { describeJourney } from '../../content';

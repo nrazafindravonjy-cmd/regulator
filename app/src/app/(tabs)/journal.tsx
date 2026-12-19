@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '../../components/Text';
 import { C, Card, Chip, P, RoundButton, Screen, shortDate } from '../../components/ui';
 import { useStore } from '../../lib/store';
 import { JOURNAL_KINDS, JournalEntry } from '../../lib/types';
