@@ -1,3 +1,4 @@
+import type { BottomTabBarProps } from 'expo-router/build/react-navigation/bottom-tabs/types';
 import { Pressable, View } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,14 +7,11 @@ import { C } from './ui';
 
 const ICONS: Record<string, IconName> = { parcours: 'path', echeances: 'calendar', bourses: 'award', journal: 'book', profil: 'user' };
 
-type Props = {
-  state: { index: number; routes: { key: string; name: string }[] };
-  descriptors: Record<string, { options: { title?: string } }>;
-  navigation: { navigate: (name: string) => void; emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
-};
+// API actuelle d’expo-router : plus d’objet `navigation`, mais `emitter` et `navigateToTab(clé)`.
+type Props = BottomTabBarProps;
 
 /** Barre d’onglets flottante : l’onglet actif devient une pastille sombre. */
-export function TabBar({ state, descriptors, navigation }: Props) {
+export function TabBar({ state, descriptors, emitter, navigateToTab }: Props) {
   const insets = useSafeAreaInsets();
   return (
     <View style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom, 12) }}>
@@ -25,7 +23,7 @@ export function TabBar({ state, descriptors, navigation }: Props) {
       >
         {state.routes.map((route, i) => {
           const active = state.index === i;
-          const label = descriptors[route.key]?.options.title ?? route.name;
+          const label = (descriptors[route.key]?.options.title as string | undefined) ?? route.name;
           return (
             <Pressable
               key={route.key}
@@ -33,8 +31,8 @@ export function TabBar({ state, descriptors, navigation }: Props) {
               accessibilityState={{ selected: active }}
               accessibilityLabel={label}
               onPress={() => {
-                const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!active && !e.defaultPrevented) navigation.navigate(route.name);
+                const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+                if (!active && !e.defaultPrevented) navigateToTab(route.key);
               }}
               style={{ flex: active ? 1.35 : 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 28, backgroundColor: active ? C.primary : 'transparent' }}
             >
