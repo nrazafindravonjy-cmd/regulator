@@ -39,7 +39,7 @@ export function TabBar({ state, descriptors, navigation }: Props) {
               style={{ flex: active ? 1.35 : 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 28, backgroundColor: active ? C.primary : 'transparent' }}
             >
               <Icon name={ICONS[route.name] ?? 'path'} size={21} color={active ? C.onPrimary : C.muted} />
-              <Text numberOfLines={1} style={{ fontSize: 11, marginTop: 3, color: active ? C.onPrimary : C.muted, fontWeight: active ? '600' : '400' }}>{label}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 12, marginTop: 3, color: active ? C.onPrimary : C.muted, fontWeight: active ? '600' : '400' }}>{label}</Text>
             </Pressable>
           );
         })}

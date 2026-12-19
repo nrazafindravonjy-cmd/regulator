@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Button, Chip, Field, Screen, isValidDate, today } from '../../components/ui';
 import { newId } from '../../lib/id';
+import { DateField } from '../../components/forms';
 import { useStore } from '../../lib/store';
 import { JOURNAL_KINDS, JournalEntry } from '../../lib/types';
 
@@ -19,7 +20,7 @@ export default function JournalEntryScreen() {
           <Chip key={k} label={JOURNAL_KINDS[k]} active={e.kind === k} onPress={() => setE({ ...e, kind: k })} />
         ))}
       </View>
-      <Field label="Date" value={e.date} onChangeText={(date) => setE({ ...e, date })} placeholder="AAAA-MM-JJ" />
+      <DateField required label="Date" value={e.date} onChange={(date) => date && setE({ ...e, date })} />
       <Field label="Titre" value={e.title} onChangeText={(title) => setE({ ...e, title })} />
       <Field
         label="Contenu"

@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import React from 'react';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../lib/feedback';
@@ -14,7 +14,7 @@ export const C = {
   card2: '#20202B',
   text: '#F2F2F7',
   muted: '#8E8E9C',
-  faint: '#55556A',
+  faint: '#75758C',
   border: '#272733',
   primary: '#7C6CFF',
   onPrimary: '#FFFFFF',
@@ -77,7 +77,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true }
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: C.bg }}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.bg }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Backdrop />
       {scroll ? (
         <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -87,7 +87,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true }
       ) : (
         <View style={{ flex: 1 }}>{head}<View style={{ flex: 1, paddingHorizontal: 16 }}>{children}</View></View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -187,7 +187,7 @@ export function Pill({ label, tone = 'accent', icon }: { label: string; tone?: '
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: bg, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, gap: 4 }}>
       {icon ? <Icon name={icon} size={12} color={fg} stroke={2.4} /> : null}
-      <Text numberOfLines={1} style={{ flexShrink: 1, color: fg, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' }}>{label}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1, color: fg, fontSize: 12, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' }}>{label}</Text>
     </View>
   );
 }
@@ -265,6 +265,18 @@ export function Appear({ children, delay = 0 }: { children: React.ReactNode; del
   return <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;
 }
 
+/** Loi de Postel : accepte JJ/MM/AAAA, JJ-MM-AAAA, JJ.MM.AAAA et AAAA-MM-JJ ; renvoie AAAA-MM-JJ ou null. */
+export function parseDate(input: string): string | null {
+  const v = input.trim();
+  let y: number, m: number, d: number;
+  let r = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/.exec(v);
+  if (r) { y = +r[1]; m = +r[2]; d = +r[3]; }
+  else if ((r = /^(\d{1,2})[-/. ](\d{1,2})[-/. ](\d{4})$/.exec(v))) { d = +r[1]; m = +r[2]; y = +r[3]; }
+  else return null;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return null;
+  return dt.toISOString().slice(0, 10);
+}
 export const isValidDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v).getTime());
 export const today = () => new Date().toISOString().slice(0, 10);
 export function formatDate(d: string) {
@@ -296,8 +308,13 @@ const s = StyleSheet.create({
   fieldLabel: { fontSize: 12, fontWeight: '600', color: C.muted, marginBottom: 6, letterSpacing: 1, textTransform: 'uppercase' },
   hint: { fontSize: 12, color: C.muted, marginTop: 6 },
   input: { backgroundColor: C.card2, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, fontFamily: 'HankenGrotesk_400Regular', color: C.text, borderWidth: 1, borderColor: C.border },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: C.border, marginRight: 8, marginBottom: 8, backgroundColor: C.card2 },
+  chip: { paddingVertical: 11, paddingHorizontal: 15, minHeight: 44, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: C.border, marginRight: 8, marginBottom: 8, backgroundColor: C.card2 },
   barBg: { height: 6, backgroundColor: C.border, borderRadius: 3, overflow: 'hidden' },
   barFg: { height: 6, backgroundColor: C.primary, borderRadius: 3 },
   check: { width: 24, height: 24, borderRadius: 8, borderWidth: 1.8, borderColor: C.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card2 },
 });
+
+/** Rassure sur l’enregistrement automatique (visibilité de l’état du système). */
+export function AutoSaveNote() {
+  return <Text style={{ fontSize: 13, color: C.muted, textAlign: 'center', marginTop: 8 }}>Les modifications sont enregistrées automatiquement.</Text>;
+}

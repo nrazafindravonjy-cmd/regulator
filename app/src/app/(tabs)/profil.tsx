@@ -8,6 +8,7 @@ import { Button, C, Card, Field, Label, P, Pill, Row, Screen, StatRow, isValidDa
 import { describeJourney } from '../../content';
 import * as api from '../../lib/api';
 import { exportAll, exportYear } from '../../lib/export';
+import { DateField } from '../../components/forms';
 import { exportCalendar } from '../../lib/ics';
 import { useStore } from '../../lib/store';
 import { Profile } from '../../lib/types';
@@ -92,7 +93,7 @@ export default function ProfilScreen() {
             <Field label="Établissement" value={p.institution} onChangeText={set('institution')} />
             <Field label="École doctorale ou programme" value={p.doctoralSchool} onChangeText={set('doctoralSchool')} />
             <Field label="Direction de thèse" value={p.supervisor} onChangeText={set('supervisor')} />
-            <Field label="Date de début" value={p.startDate} onChangeText={set('startDate')} placeholder="AAAA-MM-JJ" hint="Sert à calculer les échéances suggérées." />
+            <DateField required label="Date de début" value={p.startDate} onChange={(v) => v && setP({ ...p, startDate: v })} hint="Sert à calculer les échéances suggérées." />
             <Field
               label="Règlement de mon établissement"
               value={p.generalRegulation}

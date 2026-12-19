@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
-import { Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate } from '../../components/ui';
+import { DateField } from '../../components/forms';
 import { newId } from '../../lib/id';
 import { celebrate } from '../../lib/feedback';
 import { dayKey } from '../../lib/ritual';
@@ -32,7 +33,6 @@ function List({ title, items, color }: { title: string; items: string[]; color?:
 
 function TaskRow({ task, onChange, onDelete, editing }: { task: Task; onChange: (t: Task) => void; onDelete: () => void; editing: boolean }) {
   const [open, setOpen] = useState(false);
-  const [due, setDue] = useState(task.dueDate ?? '');
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: C.border, paddingVertical: 14 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
@@ -51,12 +51,7 @@ function TaskRow({ task, onChange, onDelete, editing }: { task: Task; onChange: 
               <Field label="Détails" value={task.details} onChangeText={(details) => onChange({ ...task, details })} multiline />
             </>
           ) : task.details ? <P muted style={{ marginBottom: 10 }}>{task.details}</P> : null}
-          <Field
-            label="Échéance"
-            value={due}
-            placeholder="AAAA-MM-JJ"
-            onChangeText={(v) => { setDue(v); if (v === '' || isValidDate(v)) onChange({ ...task, dueDate: v || null }); }}
-          />
+          <DateField label="Échéance" value={task.dueDate} onChange={(v) => onChange({ ...task, dueDate: v })} />
           {editing ? <Button kind="danger" small title="Supprimer la tâche" onPress={onDelete} /> : null}
         </View>
       ) : null}
@@ -74,7 +69,7 @@ export default function StepScreen() {
   const [draft, setDraft] = useState<Step | undefined>(stored);
   const [editing, setEditing] = useState(edit === '1');
   const [newTask, setNewTask] = useState('');
-  const [stepDue, setStepDue] = useState(stored?.dueDate ?? '');
+  const [dueKey, setDueKey] = useState(0);
   const first = useRef(true);
 
   // Enregistrement automatique, 600 ms après la dernière modification.
@@ -150,17 +145,11 @@ export default function StepScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
           {STATUSES.map((s) => <Chip key={s.id} label={s.label} color={s.color} active={draft.status === s.id} onPress={() => apply({ ...draft, status: s.id })} />)}
         </View>
-        <Field
-          label="Échéance de l’étape"
-          value={stepDue}
-          placeholder="AAAA-MM-JJ"
-          hint="Rappels 7 jours, 1 jour et le jour même."
-          onChangeText={(v) => { setStepDue(v); if (v === '' || isValidDate(v)) set('dueDate', v || null); }}
-        />
+        <DateField key={dueKey} label="Échéance de l’étape" value={draft.dueDate} hint="Rappels 7 jours, 1 jour et le jour même." onChange={(v) => set('dueDate', v)} />
         {draft.suggestedDate && draft.suggestedDate !== draft.dueDate ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <P muted style={{ flex: 1 }}>Suggérée : {shortDate(draft.suggestedDate)}</P>
-            <Button small kind="secondary" title="Adopter" onPress={() => { setStepDue(draft.suggestedDate!); set('dueDate', draft.suggestedDate!); }} />
+            <Button small kind="secondary" title="Adopter" onPress={() => { set('dueDate', draft.suggestedDate!); setDueKey((k) => k + 1); }} />
           </View>
         ) : null}
       </Card>
@@ -228,6 +217,7 @@ export default function StepScreen() {
           ])} />
         </>
       ) : null}
+      <AutoSaveNote />
     </Screen>
   );
 }

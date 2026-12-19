@@ -38,7 +38,7 @@ export default function Echeances() {
   );
 
   return (
-    <Screen title="Échéances" right={<RoundButton icon="calendar" label="Exporter vers l’agenda" onPress={() => exportCalendar(deadlines).then((m) => m && Alert.alert('Agenda', m))} />} subtitle="Tout ce qui est daté, au même endroit">
+    <Screen title="Échéances" right={<RoundButton icon="share" label="Exporter vers l’agenda" onPress={() => exportCalendar(deadlines).then((m) => m && Alert.alert('Agenda', m))} />} subtitle="Tout ce qui est daté, au même endroit">
       <StatRow items={[
         { value: late.length, label: 'en retard' },
         { value: upcoming.filter((i) => i.date <= in30).length, label: 'sous 30 jours' },

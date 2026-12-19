@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Linking, View } from 'react-native';
 import { DateField } from '../../components/forms';
 import { Text } from '../../components/Text';
-import { Button, C, Card, Chip, Field, Label, P, RoundButton, Screen } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Chip, Field, Label, P, RoundButton, Screen } from '../../components/ui';
 import { celebrate } from '../../lib/feedback';
 import { PUBLICATION_STATUS, Publication, PublicationStatus } from '../../lib/types';
 import { useItem } from '../../lib/useItem';
@@ -43,6 +43,7 @@ export default function PublicationScreen() {
         {p.url ? <Button small kind="secondary" title="Ouvrir le lien" onPress={() => Linking.openURL(p.url)} /> : null}
         <Field label="Notes (co-auteurs, retours des relecteurs…)" value={p.notes} onChangeText={(v) => set('notes', v)} multiline />
       </Card>
+      <AutoSaveNote />
     </Screen>
   );
 }

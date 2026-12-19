@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Linking, View } from 'react-native';
 import { DateField, NumberField } from '../../components/forms';
 import { Text } from '../../components/Text';
-import { Button, C, Card, Field, P, RoundButton, Screen, shortDate } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Field, P, RoundButton, Screen, shortDate } from '../../components/ui';
 import { dayKey } from '../../lib/ritual';
 import { Contact } from '../../lib/types';
 import { useItem } from '../../lib/useItem';
@@ -39,6 +39,7 @@ export default function ContactScreen() {
         <NumberField label="Me rappeler de relancer tous les … jours" value={c.followUpDays} onChange={(v) => set('followUpDays', v && v > 0 ? Math.round(v) : null)} hint="Laisse vide pour ne pas être relancé." />
         <Field label="Notes" value={c.notes} onChangeText={(v) => set('notes', v)} multiline />
       </Card>
+      <AutoSaveNote />
     </Screen>
   );
 }

@@ -2,6 +2,8 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { JourneyPicker } from '../components/JourneyPicker';
 import { Button, Card, Field, Label, P, Screen, isValidDate, today } from '../components/ui';
+import { DateField } from '../components/forms';
+import { celebrate } from '../lib/feedback';
 import { useStore } from '../lib/store';
 import { Country, MobilityMode } from '../lib/types';
 
@@ -21,6 +23,7 @@ export default function Onboarding() {
       id: 'profile', country, mode, partnerCountry: partner, startDate, discipline, institution, doctoralSchool, supervisor, thesisTitle: '', generalRegulation: '',
     });
     router.replace('/parcours');
+    setTimeout(() => celebrate({ title: 'Ton parcours est prêt', subtitle: 'Chaque étape t’attend, avec son mode d’emploi. Commence par la première.', big: true }), 600);
   };
 
   return (
@@ -29,7 +32,7 @@ export default function Onboarding() {
       <JourneyPicker country={country} mode={mode} partner={partner} onChange={(v) => { setCountry(v.country); setMode(v.mode); setPartner(v.partner); }} />
       <Card>
       <Label>Informations</Label>
-      <Field label="Date de début (prévue ou réelle)" value={startDate} onChangeText={setStartDate} placeholder="AAAA-MM-JJ" hint="Format AAAA-MM-JJ" />
+      <DateField required label="Date de début (prévue ou réelle)" value={startDate} onChange={(v) => setStartDate(v ?? '')} hint="Sert à proposer une échéance pour chaque étape." />
       <Field label="Discipline" value={discipline} onChangeText={setDiscipline} placeholder="ex. Sociologie, Biologie…" />
       <Field label="Université ou établissement" value={institution} onChangeText={setInstitution} />
       <Field label="École doctorale ou programme" value={doctoralSchool} onChangeText={setDoctoralSchool} />

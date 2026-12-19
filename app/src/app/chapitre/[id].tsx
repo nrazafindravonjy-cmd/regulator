@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { NumberField } from '../../components/forms';
 import { Text } from '../../components/Text';
-import { Button, C, Card, Field, Label, P, ProgressBar, RoundButton, Screen, shortDate } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Field, Label, P, ProgressBar, RoundButton, Screen, shortDate } from '../../components/ui';
 import { celebrate } from '../../lib/feedback';
 import { dayKey } from '../../lib/ritual';
 import { useStore } from '../../lib/store';
@@ -53,6 +53,7 @@ export default function ChapitreScreen() {
         </>
       ) : null}
       <Button kind="secondary" title="Retour à la rédaction" onPress={() => router.back()} />
+      <AutoSaveNote />
     </Screen>
   );
 }

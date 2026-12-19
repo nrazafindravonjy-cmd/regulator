@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
-import { Button, C, Card, Checkbox, Chip, Field, Label, P, RoundButton, Screen, isValidDate } from '../../components/ui';
+import { DateField } from '../../components/forms';
+import { AutoSaveNote, Button, C, Card, Checkbox, Chip, Field, Label, P, RoundButton, Screen } from '../../components/ui';
 import { newId } from '../../lib/id';
 import { useStore } from '../../lib/store';
 import { APPLICATION_STATUS, Application, ApplicationStatus } from '../../lib/types';
@@ -12,7 +13,6 @@ export default function CandidatureScreen() {
   const { applications, saveApplication, deleteApplication } = useStore();
   const stored = applications.find((a) => a.id === id);
   const [a, setA] = useState<Application | undefined>(stored);
-  const [deadline, setDeadline] = useState(stored?.deadline ?? '');
   const [item, setItem] = useState('');
   const first = useRef(true);
 
@@ -34,13 +34,7 @@ export default function CandidatureScreen() {
       <Field label="Bourse ou financement" value={a.name} onChangeText={(v) => set('name', v)} />
       <Field label="Organisme" value={a.organization} onChangeText={(v) => set('organization', v)} />
       <Field label="Site de l’appel" value={a.url} onChangeText={(v) => set('url', v)} autoCapitalize="none" />
-      <Field
-        label="Date limite (la plus précoce : interne ou de l’organisme)"
-        value={deadline}
-        placeholder="AAAA-MM-JJ"
-        hint="Rappels 30, 14, 7 et 2 jours avant, puis le jour même."
-        onChangeText={(v) => { setDeadline(v); if (v === '' || isValidDate(v)) set('deadline', v || null); }}
-      />
+      <DateField label="Date limite (la plus précoce : interne ou de l’organisme)" value={a.deadline} hint="Rappels 30, 14, 7 et 2 jours avant, puis le jour même." onChange={(v) => set('deadline', v)} />
       <Label>Statut</Label>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
         {(Object.keys(APPLICATION_STATUS) as ApplicationStatus[]).map((s) => <Chip key={s} label={APPLICATION_STATUS[s]} active={a.status === s} onPress={() => set('status', s)} />)}
@@ -64,6 +58,7 @@ export default function CandidatureScreen() {
         { text: 'Annuler', style: 'cancel' },
         { text: 'Supprimer', style: 'destructive', onPress: () => { deleteApplication(a.id); router.back(); } },
       ])} />
+      <AutoSaveNote />
     </Screen>
   );
 }

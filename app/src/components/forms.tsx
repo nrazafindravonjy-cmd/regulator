@@ -3,14 +3,16 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Icon, IconName } from './Icon';
 import { Text } from './Text';
-import { C, Card, Field, isValidDate, shortDate } from './ui';
+import { C, Card, Field, formatDate, parseDate, shortDate } from './ui';
 
-/** Champ de date AAAA-MM-JJ : la valeur n’est transmise que lorsqu’elle est valide ou vide. */
-export function DateField({ label, value, onChange, hint }: { label: string; value: string | null; onChange: (v: string | null) => void; hint?: string }) {
-  const [text, setText] = useState(value ?? '');
+/** Champ de date tolérant (JJ/MM/AAAA ou AAAA-MM-JJ) ; transmet la date ISO quand elle est valide, null quand le champ est vidé. */
+export function DateField({ label, value, onChange, hint, required }: { label: string; value: string | null; onChange: (v: string | null) => void; hint?: string; required?: boolean }) {
+  const [text, setText] = useState(value ? formatDate(value) : '');
+  const invalid = text.trim().length >= 8 && !parseDate(text);
   return (
-    <Field label={label} value={text} placeholder="AAAA-MM-JJ" hint={hint}
-      onChangeText={(v) => { setText(v); if (v === '') onChange(null); else if (isValidDate(v)) onChange(v); }} />
+    <Field label={label} value={text} placeholder="JJ/MM/AAAA" keyboardType="numbers-and-punctuation"
+      hint={invalid ? 'Date non reconnue : écris-la par exemple 15/03/2027.' : required && !text ? 'Date obligatoire.' : hint}
+      onChangeText={(v) => { setText(v); if (v.trim() === '') { if (!required) onChange(null); } else { const iso = parseDate(v); if (iso) onChange(iso); } }} />
   );
 }
 
@@ -56,12 +58,12 @@ export function ListCard({ children, empty }: { children: React.ReactNode[]; emp
 /** Tuile d’accès rapide aux outils. */
 export function Tile({ icon, title, subtitle, href, accent }: { icon: IconName; title: string; subtitle: string; href: string; accent?: boolean }) {
   return (
-    <Pressable onPress={() => router.push(href as never)} style={({ pressed }) => ({
-      width: 138, backgroundColor: accent ? C.primary : C.card, borderRadius: 24, padding: 16, transform: [{ scale: pressed ? 0.96 : 1 }],
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title} : ${subtitle}`} onPress={() => router.push(href as never)} style={({ pressed }) => ({
+      width: '31.8%', minHeight: 104, backgroundColor: accent ? C.primary : C.card, borderRadius: 22, padding: 14, transform: [{ scale: pressed ? 0.96 : 1 }],
     })}>
       <Icon name={icon} size={22} color={accent ? '#fff' : C.glow} />
-      <Text style={{ fontSize: 16, fontWeight: '700', color: accent ? '#fff' : C.text, marginTop: 10 }}>{title}</Text>
-      <Text style={{ fontSize: 12, color: accent ? 'rgba(255,255,255,0.75)' : C.muted, marginTop: 2 }} numberOfLines={2}>{subtitle}</Text>
+      <Text style={{ fontSize: 15, fontWeight: '700', color: accent ? '#fff' : C.text, marginTop: 10 }} numberOfLines={1} adjustsFontSizeToFit>{title}</Text>
+      <Text style={{ fontSize: 12, color: accent ? 'rgba(255,255,255,0.75)' : C.muted, marginTop: 2 }} numberOfLines={1}>{subtitle}</Text>
     </Pressable>
   );
 }
