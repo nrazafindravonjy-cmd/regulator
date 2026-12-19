@@ -14,12 +14,12 @@ Application mobile (Expo / React Native) qui guide un doctorant à chaque étape
 ```bash
 cd api && npm install
 npx wrangler login
-npx wrangler d1 create these-db          # copier l’ID dans wrangler.jsonc
+npx wrangler d1 create my-phd-journey-db          # copier l’ID dans wrangler.jsonc
 npx wrangler secret put JWT_SECRET        # longue chaîne aléatoire
 npx wrangler secret put ADMIN_TOKEN       # autre chaîne aléatoire, pour publier le répertoire de bourses
 npm run db:migrate:remote
 npm run deploy
-API_URL=https://these-api.<compte>.workers.dev ADMIN_TOKEN=... npm run funding:publish
+API_URL=https://my-phd-journey-api.<compte>.workers.dev ADMIN_TOKEN=... npm run funding:publish
 ```
 
 ### Mettre à jour le répertoire de bourses sans republier l’app
@@ -36,7 +36,7 @@ En local : `cp .dev.vars.example .dev.vars && npm run db:migrate:local && npm ru
 
 ```bash
 cd app && npm install
-EXPO_PUBLIC_API_URL=https://these-api.<compte>.workers.dev npx expo start
+EXPO_PUBLIC_API_URL=https://my-phd-journey-api.<compte>.workers.dev npx expo start
 ```
 
 Les notifications et le stockage sécurisé nécessitent un development build (`npx expo run:android` ou `eas build --profile development`) ; l’adresse du serveur peut aussi être saisie sur l’écran de connexion.
