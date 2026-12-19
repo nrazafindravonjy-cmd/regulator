@@ -106,11 +106,21 @@ export const MADAGASCAR: CountryPack = {
     'environnement', 'relation-encadrement', 'etat-art', 'gestion-donnees', 'planification',
     'methodologie', 'ethique', 'financement-terrain', 'collecte', 'analyse', 'integrite',
     'publications', 'conferences', 'competences', 'mg-seminaires',
-    'plan-manuscrit', 'ecriture', 'revision',
-    'mg-procedure-soutenance', 'preparation-oral', 'jour-j', 'mg-depot-final',
+    'plan-manuscrit', 'ecriture', 'revision', 'antiplagiat',
+    'mg-procedure-soutenance', 'preparation-oral', 'jour-j', 'mg-depot-final', 'apres-these',
   ],
   exclude: ['suivi-annuel'],
   overrides: {
+    antiplagiat: {
+      detailsAppend: 'À Madagascar, demande à ton ED si une vérification de similitude est exigée et quel outil est disponible ; en cotutelle, l’établissement partenaire peut imposer sa propre procédure.',
+    },
+    'apres-these': {
+      detailsAppend: 'À Madagascar, les postes d’enseignant-chercheur dans les universités publiques et les postes dans les centres nationaux de recherche sont ouverts par recrutement selon les procédures du ministère de l’Enseignement supérieur et de la Recherche scientifique ; renseigne-toi auprès de ton ED et de ton université sur les prochains recrutements. Les organismes internationaux présents dans le pays recrutent aussi des docteurs. Si ta bourse t’impose un retour ou un engagement de service, vérifie-en les conditions avant de candidater ailleurs.',
+      tasksAppend: [
+        { key: 'mg1', title: 'Me renseigner sur les recrutements d’enseignants-chercheurs et de chercheurs prévus' },
+        { key: 'mg2', title: 'Vérifier si ma bourse impose un retour ou un engagement de service' },
+      ],
+    },
     ethique: {
       detailsAppend: 'À Madagascar, renseigne-toi auprès de ton ED sur le comité d’éthique compétent (notamment pour la recherche biomédicale) et sur les autorisations nécessaires pour la recherche dans les aires protégées, l’accès aux ressources génétiques ou l’exportation d’échantillons.',
     },

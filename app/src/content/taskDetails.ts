@@ -3,6 +3,25 @@
  * Appliqué quand la tâche n’a pas déjà ses propres détails.
  */
 export const TASK_DETAILS: Record<string, string> = {
+  'antiplagiat|t1': 'Écris à la bibliothèque universitaire ou au secrétariat de l’ED : demande le nom de l’outil, qui lance l’analyse et si un seuil ou un rapport est exigé.',
+  'antiplagiat|t2': 'Analyse un seul fichier complet, bibliographie comprise, pour obtenir un rapport fidèle à la version finale.',
+  'antiplagiat|t3': 'Ouvre le rapport et passe chaque source signalée ; note la page, le type de similitude et l’action à faire dans un tableau.',
+  'antiplagiat|t4': 'Reformule avec tes mots ou mets entre guillemets avec référence ; ajoute toute source manquante dans la bibliographie.',
+  'antiplagiat|t5': 'Ajoute une note en début de chapitre (« Ce chapitre reprend l’article… ») et vérifie dans le contrat d’édition ou la politique de l’éditeur que la réutilisation dans une thèse est permise.',
+  'antiplagiat|t6': 'Exporte le rapport en PDF et range-le avec les documents de soutenance ; joins-le au dossier si l’ED le demande.',
+  'apres-these|t1': 'Fais le point sur ce que tu aimes dans la thèse (enseigner, chercher, gérer, transmettre) et sur tes contraintes (pays, famille, revenus) ; une voie principale et une voie de repli suffisent.',
+  'apres-these|t2': 'Le CV académique liste publications, communications, enseignements et financements ; le CV court tient sur une ou deux pages et présente des compétences et résultats concrets.',
+  'apres-these|t3': 'Note chaque programme avec sa date limite et ses conditions (années depuis le doctorat, nationalité, mobilité) ; ajoute-les dans l’onglet Bourses pour recevoir les rappels.',
+  'apres-these|t4': 'Écris un courriel court au responsable : qui tu es, ta thèse en deux phrases, ce que tu proposerais de faire chez eux et le financement visé.',
+  'apres-these|t5': 'Préviens ton directeur et les membres du jury que tu cherches ; demande-leur des pistes et s’ils accepteraient d’écrire une lettre de recommandation.',
+  'apres-these|t6': 'Crée un identifiant ORCID si tu n’en as pas, relie-y tes publications et vérifie que ta page de laboratoire est à jour.',
+  'apres-these|t7': 'Liste les chapitres non publiés qui peuvent devenir des articles, et dépose tes données dans un entrepôt ouvert si les règles le permettent.',
+  'apres-these|fr1': 'Choisis la ou les sections CNU de ta discipline, inscris-toi sur Galaxie dans les délais puis dépose le dossier demandé par chaque section.',
+  'apres-these|fr2': 'Crée des alertes sur les sites de l’ABG et de l’Apec ainsi que sur ceux des organismes de recherche de ton domaine.',
+  'apres-these|ca1': 'Consulte les pages officielles de chaque programme : les conditions d’admissibilité et l’appui de l’établissement d’accueil sont souvent exigés.',
+  'apres-these|ca2': 'Lis les conditions du permis de travail postdiplôme sur le site d’IRCC et note la date à laquelle ton université confirmera la fin de ton programme.',
+  'apres-these|mg1': 'Demande à ton ED et au service du personnel de ton université comment et quand les recrutements sont annoncés.',
+  'apres-these|mg2': 'Relis ton contrat de bourse et demande confirmation écrite à l’organisme en cas de doute.',
   // Sujet
   'sujet|t3': 'Garde un document unique « pistes » : pour chaque article, copie la phrase où les auteurs reconnaissent une limite ou proposent une recherche future, avec la référence. Les pistes qui reviennent chez plusieurs auteurs sont les plus solides.',
   'sujet|t4': 'Forme utile : « Comment / Dans quelle mesure / Pourquoi [phénomène] [chez quelle population, où, quand] ? ». Si la phrase contient deux « et », la question est sans doute trop large : coupe-la.',

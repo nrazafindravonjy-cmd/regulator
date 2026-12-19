@@ -161,10 +161,20 @@ export const CANADA: CountryPack = {
     'environnement', 'relation-encadrement', 'ca-cours', 'ca-comite', 'etat-art', 'gestion-donnees', 'planification',
     'ca-examen-synthese', 'methodologie', 'ca-proposition', 'ethique', 'financement-terrain', 'collecte', 'analyse', 'integrite',
     'publications', 'conferences', 'competences', 'suivi-annuel',
-    'plan-manuscrit', 'ecriture', 'revision',
-    'ca-soutenance', 'preparation-oral', 'jour-j', 'ca-depot-final',
+    'plan-manuscrit', 'ecriture', 'revision', 'antiplagiat',
+    'ca-soutenance', 'preparation-oral', 'jour-j', 'ca-depot-final', 'apres-these',
   ],
   overrides: {
+    antiplagiat: {
+      detailsAppend: 'Au Canada, de nombreuses universités donnent accès à Turnitin ou à un outil équivalent ; renseigne-toi auprès de la bibliothèque ou de la faculté des études supérieures sur leur utilisation pour la thèse.',
+    },
+    'apres-these': {
+      detailsAppend: 'Au Canada, les principaux financements postdoctoraux sont les bourses postdoctorales Banting, les bourses postdoctorales des trois organismes (CRSH, CRSNG, IRSC) et, au Québec, celles des Fonds de recherche du Québec (FRQ) ; leurs dates limites tombent souvent un an avant le début du financement. Si tu es étudiant international, vérifie sur le site d’IRCC ton admissibilité au permis de travail postdiplôme (PTPD) et le délai pour le demander, qui court à partir de la confirmation de fin de programme.',
+      tasksAppend: [
+        { key: 'ca1', title: 'Repérer les dates limites Banting, CRSH, CRSNG, IRSC ou FRQ' },
+        { key: 'ca2', title: 'Vérifier mon admissibilité au permis de travail postdiplôme (étudiant international)' },
+      ],
+    },
     encadrement: {
       detailsAppend: 'Au Canada, on parle de directeur ou directrice de recherche, ou de superviseur (« supervisor »). Le premier contact se fait souvent avant même la demande d’admission.',
     },

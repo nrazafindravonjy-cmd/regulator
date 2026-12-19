@@ -141,11 +141,21 @@ export const FRANCE: CountryPack = {
     'environnement', 'relation-encadrement', 'etat-art', 'gestion-donnees', 'planification',
     'methodologie', 'ethique', 'financement-terrain', 'collecte', 'analyse', 'integrite',
     'publications', 'conferences', 'competences', 'fr-formations', 'fr-csi',
-    'plan-manuscrit', 'ecriture', 'revision',
-    'fr-procedure-soutenance', 'preparation-oral', 'jour-j', 'fr-apres-soutenance',
+    'plan-manuscrit', 'ecriture', 'revision', 'antiplagiat',
+    'fr-procedure-soutenance', 'preparation-oral', 'jour-j', 'fr-apres-soutenance', 'apres-these',
   ],
   exclude: ['suivi-annuel'],
   overrides: {
+    antiplagiat: {
+      detailsAppend: 'En France, la plupart des universités utilisent Compilatio ; l’analyse est souvent lancée par la bibliothèque ou l’ED au moment du dépôt de la thèse avant soutenance. Vérifie le seuil et la procédure dans le règlement de ton ED.',
+    },
+    'apres-these': {
+      detailsAppend: 'En France, candidater aux postes de maître de conférences suppose en principe d’être qualifié par une section du Conseil national des universités (CNU), sauf dérogations prévues depuis la loi de programmation de la recherche de 2020. La campagne se déroule sur l’application Galaxie, avec une inscription à l’automne : vérifie le calendrier de l’année, car il faut souvent s’inscrire avant même d’avoir soutenu. L’Association Bernard Gregory (ABG) et l’Apec publient des offres pour docteurs, et les bourses postdoctorales Marie Skłodowska-Curie financent une mobilité en Europe.',
+      tasksAppend: [
+        { key: 'fr1', title: 'M’inscrire à la qualification CNU sur Galaxie si je vise un poste de maître de conférences' },
+        { key: 'fr2', title: 'Consulter les offres pour docteurs (ABG, Apec, organismes de recherche)' },
+      ],
+    },
     'gestion-donnees': {
       detailsAppend: 'En France, le traitement de données personnelles relève du RGPD : contacte le délégué à la protection des données (DPO) de ton établissement.',
     },

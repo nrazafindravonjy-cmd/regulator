@@ -543,4 +543,48 @@ export const COMMON_STEPS: StepTemplate[] = [
     ],
     deliverables: ['Procès-verbal de soutenance'],
   },
+  // ───────────── AJOUTS ─────────────
+  {
+    key: 'antiplagiat',
+    phase: 'redaction',
+    title: 'Vérifier le manuscrit avec un logiciel de similitude',
+    summary: 'Passer le manuscrit dans l’outil de détection de similitudes de l’établissement avant l’envoi aux rapporteurs, puis traiter chaque passage signalé.',
+    timing: '1 à 2 mois avant l’envoi aux rapporteurs',
+    details:
+      'La plupart des établissements soumettent les thèses à un logiciel de détection de similitudes (Compilatio, Turnitin ou équivalent), et beaucoup en font une condition de l’autorisation de soutenance.\n\n' +
+      'Le logiciel ne détecte pas le plagiat : il signale des passages identiques ou proches de textes existants. Un taux élevé peut venir de citations correctement référencées, de ta bibliographie ou de tes propres articles déjà publiés ; à l’inverse, un taux faible ne garantit pas l’absence de plagiat. C’est donc l’analyse passage par passage qui compte.\n\n' +
+      'Réutiliser ses propres articles publiés est courant dans une thèse, mais il faut le signaler clairement (mention en début de chapitre) et respecter les droits de l’éditeur.',
+    tasks: [
+      { key: 't1', title: 'Demander à l’ED ou à la bibliothèque quel outil est utilisé et qui lance l’analyse' },
+      { key: 't2', title: 'Lancer une analyse sur la version quasi finale du manuscrit' },
+      { key: 't3', title: 'Examiner chaque passage signalé et classer : citation correcte, auto-réutilisation, reformulation insuffisante' },
+      { key: 't4', title: 'Corriger les reformulations insuffisantes et compléter les références manquantes' },
+      { key: 't5', title: 'Signaler la réutilisation de mes articles publiés et vérifier les droits des éditeurs' },
+      { key: 't6', title: 'Conserver le rapport final et le transmettre si l’ED l’exige' },
+    ],
+    deliverables: ['Rapport d’analyse de similitude', 'Manuscrit corrigé'],
+    pitfalls: ['Paniquer devant un pourcentage global sans lire le détail', 'Retoucher des citations entre guillemets pour faire baisser le taux'],
+  },
+  {
+    key: 'apres-these',
+    phase: 'soutenance',
+    title: 'Préparer l’après-thèse : carrière et valorisation',
+    summary: 'Anticiper dès la dernière année la suite : postdoctorat, poste académique, emploi hors université, et valorisation du doctorat.',
+    timing: 'Dès 12 mois avant la soutenance, puis après',
+    details:
+      'Les candidatures aux postdoctorats et aux postes se préparent souvent un an à l’avance : les bourses postdoctorales ont des dates limites fixes, parfois avant même la soutenance. Attendre d’avoir soutenu pour chercher crée fréquemment une période sans revenu.\n\n' +
+      'Le doctorat ouvre trois grandes voies : la carrière académique (postdoctorat, puis poste d’enseignant-chercheur ou de chercheur), la recherche hors université (entreprises, organismes publics, ONG, organisations internationales) et les métiers où les compétences du doctorat sont recherchées sans être de la recherche (conseil, gestion de projet, analyse de données, politique publique).\n\n' +
+      'Dans tous les cas, il faut traduire la thèse en compétences lisibles par un recruteur : gestion d’un projet de plusieurs années, analyse, rédaction, communication, autonomie, et les compétences techniques propres à ton domaine.',
+    tasks: [
+      { key: 't1', title: 'Choisir la ou les voies visées (académique, recherche hors université, autre)' },
+      { key: 't2', title: 'Mettre à jour mon CV académique et rédiger un CV court orienté compétences' },
+      { key: 't3', title: 'Repérer les bourses postdoctorales et les offres, avec leurs dates limites' },
+      { key: 't4', title: 'Contacter des laboratoires ou équipes d’accueil potentielles' },
+      { key: 't5', title: 'Activer mon réseau : encadrants, jury, collègues de conférences, anciens doctorants' },
+      { key: 't6', title: 'Créer ou mettre à jour mes profils publics (ORCID, page de laboratoire, réseau professionnel)' },
+      { key: 't7', title: 'Valoriser la thèse : articles issus des chapitres restants, version grand public, données ouvertes' },
+    ],
+    deliverables: ['CV académique et CV court', 'Liste des candidatures avec dates limites'],
+    tips: ['Ajoute les postdoctorats et les postes visés dans l’onglet Bourses comme candidatures : tu recevras les rappels.'],
+  },
 ];

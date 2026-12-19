@@ -11,7 +11,7 @@ import { cotutelleSteps, transfertSteps } from './mobility';
 import { TASK_DETAILS } from './taskDetails';
 
 /** À incrémenter à chaque enrichissement du contenu : les parcours existants sont alors complétés. */
-export const CONTENT_VERSION = 3;
+export const CONTENT_VERSION = 4;
 
 export type StepOverride = {
   detailsAppend?: string;
@@ -126,7 +126,7 @@ const TIMING: Record<string, number> = {
   'ca-examen-synthese': 0.35, 'ca-proposition': 0.4, ethique: 0.36, 'financement-terrain': 0.36, collecte: 0.6, analyse: 0.78,
   conferences: 0.66, publications: 0.8, competences: 0.9, 'fr-formations': 0.9, 'plan-manuscrit': 0.72, ecriture: 0.88, revision: 0.93,
   'fr-procedure-soutenance': 0.93, 'mg-procedure-soutenance': 0.9, 'ca-soutenance': 0.93, 'cot-soutenance': 0.92,
-  'preparation-oral': 0.97, 'jour-j': 1, 'fr-apres-soutenance': 1.08, 'ca-depot-final': 1.06, 'mg-depot-final': 1.06,
+  antiplagiat: 0.91, 'apres-these': 0.75, 'preparation-oral': 0.97, 'jour-j': 1, 'fr-apres-soutenance': 1.08, 'ca-depot-final': 1.06, 'mg-depot-final': 1.06,
 };
 
 /** Étapes qui reviennent chaque année (suivi, réinscription). */
