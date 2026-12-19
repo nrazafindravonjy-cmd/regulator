@@ -65,7 +65,9 @@ export default function Focus() {
   const toggle = () => {
     haptic();
     if (running) { setRunning(false); stopNotif(); return; }
-    endAt.current = Date.now() + left * 1000;
+    const secs = left > 0 ? left : minutes * 60; // relancer après la fin repart d’une séance complète
+    if (left === 0) setLeft(secs);
+    endAt.current = Date.now() + secs * 1000;
     setRunning(true);
     scheduleFocusEnd(new Date(endAt.current), minutes).then((id) => { notif.current = id; });
   };

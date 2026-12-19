@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Button, C, Card, Chip, Label, P, Pill, Screen, StatRow, formatDate, today } from '../../components/ui';
@@ -12,6 +12,7 @@ import { APPLICATION_STATUS, Country } from '../../lib/types';
 
 function Directory() {
   const { profile, applications, saveApplication } = useStore();
+  const pending = useRef(new Set<string>());
   const { items: FUNDING, updatedAt } = useFunding();
   const mine = [profile?.country, profile?.mode !== 'simple' ? profile?.partnerCountry : null].filter(Boolean) as Country[];
   const [country, setCountry] = useState<Country | 'tous'>('tous');
@@ -33,7 +34,7 @@ function Directory() {
         if (cotutelle && !f.forCotutelle) return false;
         return true;
       }),
-    [FUNDING, country, type, malagasy, cotutelle, onlyMine],
+    [FUNDING, country, type, malagasy, cotutelle, onlyMine, mine.join()],
   );
 
   return (
@@ -84,6 +85,9 @@ function Directory() {
                   title={followed ? 'Voir ma candidature' : 'Suivre'}
                   onPress={() => {
                     if (followed) return router.push(`/candidature/${followed.id}`);
+                    if (pending.current.has(f.id)) return; // double appui : une seule candidature
+                    pending.current.add(f.id);
+                    setTimeout(() => pending.current.delete(f.id), 1500);
                     const a = newApplication(f);
                     saveApplication(a);
                     router.push(`/candidature/${a.id}`);

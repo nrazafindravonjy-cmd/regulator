@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
-import { DateField, NumberField } from '../components/forms';
+import { DateField, NumberField, usePaged } from '../components/forms';
 import { Icon } from '../components/Icon';
 import { Text } from '../components/Text';
 import { Button, C, Card, Chip, Field, Label, P, Screen, StatRow, daysBetween, shortDate, today } from '../components/ui';
@@ -26,6 +26,7 @@ export default function Budget() {
   const [category, setCategory] = useState('Terrain');
   const [formKey, setFormKey] = useState(0);
   const [settings, setSettings] = useState(!profile?.fundingEnd);
+  const [shownEntries, more] = usePaged(entries, 50);
 
   const t = today();
   const month = t.slice(0, 7);
@@ -88,7 +89,7 @@ export default function Budget() {
       <View style={{ paddingHorizontal: 6 }}><Label>Historique</Label></View>
       <Card style={{ paddingVertical: entries.length ? 4 : 20 }}>
         {!entries.length ? <P muted>Aucune opération.</P> : null}
-        {entries.slice(0, 100).map((e) => (
+        {shownEntries.map((e) => (
           <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: C.border }}>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 15, color: C.text }} numberOfLines={1}>{e.label}</Text>
@@ -100,6 +101,7 @@ export default function Budget() {
             ])}><Icon name="trash" size={16} color={C.faint} /></Pressable>
           </View>
         ))}
+        {more}
       </Card>
     </Screen>
   );

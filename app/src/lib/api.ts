@@ -50,6 +50,8 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   } finally {
     clearTimeout(timer);
   }
+  const fresh = res.headers.get('X-Refresh-Token');
+  if (fresh && res.ok) await SecureStore.setItemAsync(TOKEN_KEY, fresh);
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError((body as { error?: string }).error ?? `Erreur ${res.status}`, res.status);
   return body as T;

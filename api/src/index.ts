@@ -11,7 +11,7 @@ const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 const TOKEN_DAYS = 90;
 const PBKDF2_ITERATIONS = 100_000; // maximum accepté par le runtime Workers
 
-app.use('*', cors());
+app.use('*', cors({ origin: '*', exposeHeaders: ['X-Refresh-Token'] }));
 
 const b64 = (buf: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 
@@ -58,10 +58,14 @@ async function checkPassword(user: UserRow | null, password: string) {
 }
 
 function readCredentials(body: unknown) {
-  const { email, password } = (body ?? {}) as { email?: unknown; password?: unknown };
-  if (typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Adresse e-mail invalide.' };
+  const { email: raw, password } = (body ?? {}) as { email?: unknown; password?: unknown };
+  // Les claviers mobiles ajoutent souvent une espace après l’adresse : on nettoie avant de valider.
+  const email = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'Adresse e-mail invalide.' };
   if (typeof password !== 'string' || password.length < 8) return { error: 'Le mot de passe doit contenir au moins 8 caractères.' };
-  return { email: email.trim().toLowerCase(), password };
+  // Plafond : un mot de passe démesuré coûterait cher à hacher (déni de service).
+  if (password.length > 256) return { error: 'Le mot de passe ne doit pas dépasser 256 caractères.' };
+  return { email, password };
 }
 
 app.get('/', (c) => c.json({ ok: true }));
@@ -75,8 +79,13 @@ app.post('/auth/register', async (c) => {
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
   const hash = await hashPassword(cred.password, salt);
   const rec = await makeRecovery();
-  await c.env.DB.prepare('INSERT INTO users (id, email, password_hash, salt, recovery_hash, recovery_salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, cred.email, hash, salt, rec.hash, rec.salt, Date.now()).run();
+  try {
+    await c.env.DB.prepare('INSERT INTO users (id, email, password_hash, salt, recovery_hash, recovery_salt, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, cred.email, hash, salt, rec.hash, rec.salt, Date.now()).run();
+  } catch {
+    // Deux inscriptions simultanées avec la même adresse : la contrainte d’unicité tranche.
+    return c.json({ error: 'Un compte existe déjà avec cette adresse.' }, 409);
+  }
   return c.json({ token: await issueToken(id, 0, c.env.JWT_SECRET), recoveryCode: rec.code });
 });
 
@@ -166,6 +175,10 @@ const requireAuth = async (c: any, next: () => Promise<void>) => {
     const row = await c.env.DB.prepare('SELECT token_version FROM users WHERE id = ?').bind(String(payload.sub)).first();
     if (!row || row.token_version !== Number(payload.ver ?? 0)) throw new Error('révoqué');
     c.set('userId', String(payload.sub));
+    // Session glissante : un jeton de plus de 7 jours est renouvelé, pour ne jamais déconnecter un utilisateur actif.
+    if (Number(payload.iat ?? 0) < Date.now() / 1000 - 7 * 86400) {
+      c.header('X-Refresh-Token', await issueToken(String(payload.sub), Number(payload.ver ?? 0), c.env.JWT_SECRET));
+    }
   } catch {
     return c.json({ error: 'Session expirée, reconnecte-toi.' }, 401);
   }

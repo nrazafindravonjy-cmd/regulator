@@ -10,6 +10,7 @@ import * as api from '../../lib/api';
 import { exportAll, exportYear } from '../../lib/export';
 import { DateField } from '../../components/forms';
 import { exportCalendar } from '../../lib/ics';
+import { shareTextFile } from '../../lib/shareFile';
 import { ensurePermission } from '../../lib/notifications';
 import { useStore } from '../../lib/store';
 import { Profile } from '../../lib/types';
@@ -155,9 +156,9 @@ export default function ProfilScreen() {
 
       <Card>
         <Label>Exporter</Label>
-        <P muted>Texte à copier dans un e-mail, un document ou un rapport annuel.</P>
-        <Button kind="secondary" small title="Bilan des 12 derniers mois" onPress={() => Share.share({ message: exportYear(profile, steps, journal) })} />
-        <Button kind="secondary" small title="Tout mon parcours" onPress={() => Share.share({ message: exportAll(profile, steps, journal, applications) })} />
+        <P muted>Fichier texte (Markdown) à ouvrir dans un traitement de texte, à joindre à un e-mail ou à un rapport annuel.</P>
+        <Button kind="secondary" small title="Bilan des 12 derniers mois" onPress={() => shareTextFile(`bilan-annuel-${today()}.md`, exportYear(profile, steps, journal), 'text/markdown', 'net.daringfireball.markdown').then((m) => m && Alert.alert('Export', m))} />
+        <Button kind="secondary" small title="Tout mon parcours" onPress={() => shareTextFile(`parcours-these-${today()}.md`, exportAll(profile, steps, journal, applications), 'text/markdown', 'net.daringfireball.markdown').then((m) => m && Alert.alert('Export', m))} />
       </Card>
 
       <Card>

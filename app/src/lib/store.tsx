@@ -13,7 +13,6 @@ import { Application, Contact, JournalEntry, Meeting, Profile, Publication, Reco
 const STATE_KEY = 'local_state_v1';
 const ACTIVITY_KEY = 'activity_v1';
 export type ItemKind = 'meeting' | 'chapter' | 'publication' | 'contact' | 'expense' | 'mood';
-const ITEM_KINDS: ItemKind[] = ['meeting', 'chapter', 'publication', 'contact', 'expense', 'mood'];
 
 type LocalState = {
   records: Record<string, SyncRecord>;
@@ -78,11 +77,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const raw = await AsyncStorage.getItem(STATE_KEY);
-      if (raw) setState(JSON.parse(raw));
-      setLoggedIn(!!(await api.getToken()));
-      const act = await AsyncStorage.getItem(ACTIVITY_KEY);
-      if (act) { const a = JSON.parse(act); setActivity(a.days ?? []); setFocusLog(a.log ?? (a.focus ? { [dayKey()]: a.focus } : {})); }
+      // Une sauvegarde illisible ne doit jamais bloquer l’app : on repart alors du serveur.
+      try {
+        const raw = await AsyncStorage.getItem(STATE_KEY);
+        const parsed = raw ? (JSON.parse(raw) as LocalState) : null;
+        if (parsed && parsed.records && Array.isArray(parsed.dirty)) setState({ ...EMPTY, ...parsed });
+      } catch {}
+      try {
+        const act = await AsyncStorage.getItem(ACTIVITY_KEY);
+        if (act) { const a = JSON.parse(act); setActivity(Array.isArray(a.days) ? a.days : []); setFocusLog(a.log ?? (a.focus ? { [dayKey()]: a.focus } : {})); }
+      } catch {}
+      setLoggedIn(!!(await api.getToken().catch(() => null)));
       setReady(true);
     })();
   }, []);
@@ -117,7 +122,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const dirty = new Set(s.dirty);
       const now = Date.now();
       for (const it of items) {
-        records[it.id] = { id: it.id, kind: it.kind, data: it.data, deleted: !!it.deleted, updatedAt: now };
+        // Toujours plus récent que la version modifiée, même si l’horloge du téléphone retarde :
+        // sinon le serveur (« le plus récent gagne ») écarterait la modification.
+        const updatedAt = Math.max(now, (records[it.id]?.updatedAt ?? 0) + 1);
+        records[it.id] = { id: it.id, kind: it.kind, data: it.data, deleted: !!it.deleted, updatedAt };
         dirty.add(it.id);
       }
       return { ...s, records, dirty: [...dirty] };
@@ -157,11 +165,30 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         await api.clearToken();
         setLoggedIn(false);
         setLastSyncError('Session expirée : reconnecte-toi pour reprendre la synchronisation. Rien n’est perdu.');
-      } else setLastSyncError(e instanceof Error ? e.message : String(e));
+      } else {
+        setLastSyncError(e instanceof Error ? e.message : String(e));
+        // Nouvelle tentative automatique : 30 s, 1 min, 2 min… jusqu’à 10 min.
+        failures.current += 1;
+        clearTimeout(retry.current);
+        retry.current = setTimeout(() => sync(), Math.min(600000, 30000 * 2 ** (failures.current - 1)));
+        return;
+      }
     } finally {
       setSyncing(false);
     }
+    failures.current = 0;
   };
+  const failures = useRef(0);
+  const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Récupère aussi les nouveautés des autres appareils : au lancement, au retour au premier plan et toutes les 5 minutes.
+  useEffect(() => {
+    if (!ready || !loggedIn) return;
+    sync();
+    const every = setInterval(() => { if (AppState.currentState === 'active') sync(); }, 5 * 60000);
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') sync(); });
+    return () => { clearInterval(every); sub.remove(); clearTimeout(retry.current); };
+  }, [ready, loggedIn]);
 
   // Synchronisation automatique 3 s après chaque modification.
   useEffect(() => {
@@ -170,32 +197,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(t);
   }, [state.dirty, ready, loggedIn, sync]);
 
-  const live = (kind: RecordKind) =>
-    Object.values(state.records).filter((r) => r.kind === kind && !r.deleted).map((r) => r.data);
-
-  const profile = (live('profile')[0] as Profile | undefined) ?? null;
-  const steps = useMemo(() => (live('step') as Step[]).sort((a, b) => a.order - b.order), [state.records]);
-  const journal = useMemo(() => (live('journal') as JournalEntry[]).sort((a, b) => b.date.localeCompare(a.date)), [state.records]);
-
-  const lists = useMemo(() => {
-    const out: Partial<Record<ItemKind, unknown[]>> = {};
-    for (const r of Object.values(state.records)) {
-      if (r.deleted || !ITEM_KINDS.includes(r.kind as ItemKind)) continue;
-      (out[r.kind as ItemKind] ??= []).push(r.data);
-    }
+  // Un seul parcours de tous les enregistrements, regroupés par type, recalculé seulement quand ils changent.
+  const byKind = useMemo(() => {
+    const out: Partial<Record<RecordKind, unknown[]>> = {};
+    for (const r of Object.values(state.records)) if (!r.deleted && r.data) (out[r.kind] ??= []).push(r.data);
     return out;
   }, [state.records]);
-
+  const profile = ((byKind.profile?.[0]) as Profile | undefined) ?? null;
+  const steps = useMemo(() => ((byKind.step ?? []) as Step[]).slice().sort((a, b) => a.order - b.order), [byKind]);
+  const journal = useMemo(() => ((byKind.journal ?? []) as JournalEntry[]).slice().sort((a, b) => b.date.localeCompare(a.date)), [byKind]);
+  const lists = byKind as Partial<Record<ItemKind, unknown[]>>;
   const applications = useMemo(
-    () => (live('application') as Application[]).sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')),
-    [state.records],
+    () => ((byKind.application ?? []) as Application[]).slice().sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')),
+    [byKind],
   );
 
   // Rappels locaux reprogrammés quand une échéance change.
   const deadlines = useMemo(() => collectDeadlines({
     steps, applications, profile,
     meetings: (lists.meeting ?? []) as Meeting[], publications: (lists.publication ?? []) as Publication[], contacts: (lists.contact ?? []) as Contact[],
-  }), [steps, applications, lists, profile]);
+  }), [steps, applications, byKind, profile]);
   const dueSignature = deadlines.map((d) => `${d.date}${d.title}${d.remind.join()}`).join('|');
   useEffect(() => {
     if (!ready) return;

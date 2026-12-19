@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
+import { usePaged } from '../../components/forms';
 import { Text } from '../../components/Text';
 import { C, Card, Label, P, RoundButton, Screen, StatRow, addDays, today } from '../../components/ui';
 import { exportCalendar } from '../../lib/ics';
@@ -26,6 +27,7 @@ export default function Echeances() {
   const in30 = addDays(t, 30);
   const late = items.filter((i) => i.date < t);
   const upcoming = items.filter((i) => i.date >= t);
+  const [shownUpcoming, more] = usePaged(upcoming);
 
   const row = (i: Item, k: number, isLate: boolean) => (
     <Card key={`${i.target}-${k}`} onPress={() => router.push(i.target as never)} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 }}>
@@ -53,7 +55,8 @@ export default function Echeances() {
       {late.length ? <View style={{ paddingHorizontal: 6, marginTop: 8 }}><Label>En retard</Label></View> : null}
       {late.map((i, k) => row(i, k, true))}
       {upcoming.length ? <View style={{ paddingHorizontal: 6, marginTop: 8 }}><Label>À venir</Label></View> : null}
-      {upcoming.map((i, k) => row(i, k, false))}
+      {shownUpcoming.map((i, k) => row(i, k, false))}
+      {more}
     </Screen>
   );
 }

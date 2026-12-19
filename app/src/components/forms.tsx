@@ -67,3 +67,14 @@ export function Tile({ icon, title, subtitle, href, accent }: { icon: IconName; 
     </Pressable>
   );
 }
+
+/** Affichage progressif des longues listes : on ne construit que ce qui est visible. */
+export function usePaged<T>(items: T[], page = 40) {
+  const [n, setN] = useState(page);
+  const more = items.length > n ? (
+    <Pressable onPress={() => setN(n + page)} style={{ alignItems: 'center', paddingVertical: 14, minHeight: 44 }}>
+      <Text style={{ fontSize: 15, fontWeight: '600', color: C.primary }}>Afficher plus ({items.length - n} restants)</Text>
+    </Pressable>
+  ) : null;
+  return [items.slice(0, n), more] as const;
+}
