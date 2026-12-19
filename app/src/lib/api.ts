@@ -65,6 +65,15 @@ export async function regenerateRecovery(password: string) {
   return (await call<{ recoveryCode: string }>('/account/recovery', { method: 'POST', body: JSON.stringify({ password }) })).recoveryCode;
 }
 
+/** Crée un nouveau lien de lecture seule (l’ancien cesse de fonctionner) et renvoie son adresse complète. */
+export async function createShareLink() {
+  const { path } = await call<{ path: string }>('/account/share', { method: 'POST' });
+  return `${await getApiUrl()}${path}`;
+}
+export async function revokeShareLink() {
+  await call('/account/share', { method: 'DELETE' });
+}
+
 export async function deleteAccount(password: string) {
   await call('/account', { method: 'DELETE', body: JSON.stringify({ password }) });
 }

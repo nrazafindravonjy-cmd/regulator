@@ -1,0 +1,76 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as DocumentPicker from 'expo-document-picker';
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import { useEffect, useState } from 'react';
+import { Alert, Platform, Pressable, View } from 'react-native';
+import { Icon } from '../components/Icon';
+import { Text } from '../components/Text';
+import { Button, C, Card, Chip, Label, P, Screen, shortDate } from '../components/ui';
+import { newId } from '../lib/id';
+import { dayKey } from '../lib/ritual';
+
+const KEY = 'documents_v1';
+const CATEGORIES = ['Inscription', 'Comité de suivi', 'Financement', 'Conventions', 'CV', 'Soutenance', 'Autre'];
+type Doc = { id: string; name: string; file: string; category: string; added: string; size: number };
+
+/** Coffre local : les fichiers restent sur le téléphone et ne sont pas synchronisés. */
+export default function Documents() {
+  const [docs, setDocs] = useState<Doc[]>([]);
+  const [category, setCategory] = useState('Inscription');
+  const dir = Platform.OS === 'web' ? null : new Directory(Paths.document, 'coffre');
+
+  useEffect(() => { AsyncStorage.getItem(KEY).then((r) => r && setDocs(JSON.parse(r))); }, []);
+  const persist = (d: Doc[]) => { setDocs(d); AsyncStorage.setItem(KEY, JSON.stringify(d)); };
+
+  const add = async () => {
+    if (!dir) { Alert.alert('Coffre', 'Le coffre de documents fonctionne sur téléphone uniquement.'); return; }
+    const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+    if (res.canceled || !res.assets?.[0]) return;
+    const a = res.assets[0];
+    if (!dir.exists) dir.create();
+    const id = newId();
+    const dest = new File(dir, `${id}-${a.name.replace(/[^\w.\-]/g, '_')}`);
+    await new File(a.uri).copy(dest);
+    persist([{ id, name: a.name, file: dest.uri, category, added: dayKey(), size: a.size ?? 0 }, ...docs]);
+  };
+  const open = async (d: Doc) => {
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(d.file, { dialogTitle: d.name });
+  };
+  const del = (d: Doc) => Alert.alert('Supprimer ce document ?', d.name, [
+    { text: 'Annuler', style: 'cancel' },
+    { text: 'Supprimer', style: 'destructive', onPress: () => { try { new File(d.file).delete(); } catch {} persist(docs.filter((x) => x.id !== d.id)); } },
+  ]);
+
+  return (
+    <Screen back title="Documents" subtitle="Les pièces qu’on te redemande sans cesse">
+      <Card>
+        <P muted>Ces fichiers restent uniquement sur ce téléphone : ils ne sont pas envoyés sur le serveur et ne sont pas synchronisés. Pense à les sauvegarder ailleurs.</P>
+        <Label>Catégorie du prochain ajout</Label>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
+          {CATEGORIES.map((c) => <Chip key={c} label={c} active={category === c} onPress={() => setCategory(c)} />)}
+        </View>
+        <Button title="Ajouter un document" onPress={add} />
+      </Card>
+      {CATEGORIES.filter((c) => docs.some((d) => d.category === c)).map((c) => (
+        <View key={c}>
+          <View style={{ paddingHorizontal: 6, marginTop: 8 }}><Label>{c}</Label></View>
+          <Card style={{ paddingVertical: 4 }}>
+            {docs.filter((d) => d.category === c).map((d) => (
+              <Pressable key={d.id} onPress={() => open(d)} onLongPress={() => del(d)}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.border }}>
+                <Icon name="doc" size={20} color={C.glow} />
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontSize: 15, color: C.text }} numberOfLines={1}>{d.name}</Text>
+                  <Text style={{ fontSize: 12, color: C.muted, marginTop: 2 }}>Ajouté le {shortDate(d.added)}{d.size ? ` · ${Math.max(1, Math.round(d.size / 1024))} Ko` : ''}</Text>
+                </View>
+                <Pressable hitSlop={10} onPress={() => del(d)}><Icon name="trash" size={16} color={C.faint} /></Pressable>
+              </Pressable>
+            ))}
+          </Card>
+        </View>
+      ))}
+      {!docs.length ? <Card><P muted>Aucun document. Touche un document pour l’ouvrir ou l’envoyer.</P></Card> : null}
+    </Screen>
+  );
+}

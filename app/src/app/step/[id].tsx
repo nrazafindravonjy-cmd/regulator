@@ -5,6 +5,7 @@ import { Text } from '../../components/Text';
 import { Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate } from '../../components/ui';
 import { newId } from '../../lib/id';
 import { celebrate } from '../../lib/feedback';
+import { dayKey } from '../../lib/ritual';
 import { useStore } from '../../lib/store';
 import { PHASES, Step, StepStatus, Task } from '../../lib/types';
 
@@ -100,7 +101,8 @@ export default function StepScreen() {
     }
     setDraft(next);
   };
-  const changeTasks = (tasks: Task[]) => {
+  const changeTasks = (raw: Task[]) => {
+    const tasks = raw.map((t) => (t.done ? { ...t, doneAt: t.doneAt ?? dayKey() } : { ...t, doneAt: null }));
     const all = tasks.length > 0 && tasks.every((t) => t.done);
     const any = tasks.some((t) => t.done);
     let status = draft.status;

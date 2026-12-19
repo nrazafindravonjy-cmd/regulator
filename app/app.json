@@ -25,7 +25,8 @@
       "expo-router",
       "expo-secure-store",
       "expo-notifications",
-      "expo-font"
+      "expo-font",
+      "expo-sharing"
     ],
     "scheme": "thesecompagnon",
     "backgroundColor": "#0E0E13"

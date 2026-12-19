@@ -8,6 +8,7 @@ import { Button, C, Card, Field, Label, P, Pill, Row, Screen, StatRow, isValidDa
 import { describeJourney } from '../../content';
 import * as api from '../../lib/api';
 import { exportAll, exportYear } from '../../lib/export';
+import { exportCalendar } from '../../lib/ics';
 import { useStore } from '../../lib/store';
 import { Profile } from '../../lib/types';
 
@@ -15,7 +16,7 @@ type Pending = null | 'password' | 'recovery' | 'delete';
 
 export default function ProfilScreen() {
   const store = useStore();
-  const { profile, steps, journal, applications, saveProfile, updateJourney, applySuggestedDates, sync, syncing, lastSyncError, logout, wipeLocal } = store;
+  const { profile, steps, journal, applications, saveProfile, updateJourney, applySuggestedDates, sync, syncing, lastSyncError, logout, wipeLocal, deadlines, loggedIn } = store;
   const [p, setP] = useState<Profile | null>(profile);
   const [editJourney, setEditJourney] = useState(false);
   const [editThesis, setEditThesis] = useState(false);
@@ -151,6 +152,28 @@ export default function ProfilScreen() {
         <P muted>Texte à copier dans un e-mail, un document ou un rapport annuel.</P>
         <Button kind="secondary" small title="Bilan des 12 derniers mois" onPress={() => Share.share({ message: exportYear(profile, steps, journal) })} />
         <Button kind="secondary" small title="Tout mon parcours" onPress={() => Share.share({ message: exportAll(profile, steps, journal, applications) })} />
+      </Card>
+
+      <Card>
+        <Label>Partager avec mon encadrement</Label>
+        <P muted>Un lien en lecture seule montre ton avancement, tes chapitres et tes publications. Ton journal, tes notes, ton budget, tes contacts et ton humeur ne sont jamais partagés. Synchronise d’abord pour que la page soit à jour.</P>
+        <Button kind="secondary" small title="Créer et envoyer un lien" disabled={!loggedIn} onPress={async () => {
+          try {
+            await sync();
+            const url = await api.createShareLink();
+            Share.share({ message: `Voici l’avancement de ma thèse, en lecture seule : ${url}` });
+          } catch (e) { Alert.alert('Partage impossible', e instanceof Error ? e.message : String(e)); }
+        }} />
+        <Button kind="secondary" small title="Désactiver le lien" disabled={!loggedIn} onPress={async () => {
+          try { await api.revokeShareLink(); Alert.alert('Lien désactivé', 'Le lien ne fonctionne plus. Tu pourras en créer un nouveau.'); }
+          catch (e) { Alert.alert('Erreur', e instanceof Error ? e.message : String(e)); }
+        }} />
+      </Card>
+
+      <Card>
+        <Label>Agenda</Label>
+        <P muted>Ajoute toutes tes échéances à venir dans Google Agenda, Apple Calendrier ou Outlook, avec un rappel la veille.</P>
+        <Button kind="secondary" small title="Exporter vers mon agenda" onPress={() => exportCalendar(deadlines).then((m) => m && Alert.alert('Agenda', m))} />
       </Card>
 
       <Card>

@@ -1,6 +1,6 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import { Application, Step } from './types';
+import { Deadline } from './deadlines';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -24,39 +24,21 @@ function at9(date: string, daysBefore: number) {
   return new Date(y, m - 1, d - daysBefore, 9, 0, 0);
 }
 
-/** Reprogramme tous les rappels locaux : la veille et le jour de chaque échéance, plus une semaine avant pour les étapes. */
-export async function rescheduleReminders(steps: Step[], applications: Application[] = []) {
+/** Reprogramme tous les rappels locaux à partir de la liste unique des échéances. */
+export async function rescheduleReminders(deadlines: Deadline[]) {
   if (!(await ensurePermission())) return;
   await Notifications.cancelAllScheduledNotificationsAsync();
   const now = Date.now();
   const items: { title: string; body: string; date: Date }[] = [];
-  for (const s of steps) {
-    if (s.hidden) continue;
-    if (s.dueDate && s.status !== 'done') {
-      for (const n of [7, 1, 0]) {
-        items.push({
-          title: n === 0 ? 'Échéance aujourd’hui' : `Échéance dans ${n} jour${n > 1 ? 's' : ''}`,
-          body: s.title,
-          date: at9(s.dueDate, n),
-        });
-      }
-    }
-    for (const t of s.tasks) {
-      if (!t.dueDate || t.done) continue;
-      for (const n of [1, 0]) {
-        items.push({ title: n === 0 ? 'Tâche à faire aujourd’hui' : 'Tâche à faire demain', body: `${t.title} — ${s.title}`, date: at9(t.dueDate, n) });
-      }
+  for (const d of deadlines) {
+    for (const n of d.remind) {
+      items.push({ title: n === 0 ? `${d.reminderTitle} : aujourd’hui` : `${d.reminderTitle} : dans ${n} jour${n > 1 ? 's' : ''}`, body: d.title, date: at9(d.date, n) });
     }
   }
-  for (const a of applications) {
-    if (!a.deadline || a.status === 'soumise' || a.status === 'acceptee' || a.status === 'refusee') continue;
-    for (const n of [30, 14, 7, 2, 0]) {
-      items.push({
-        title: n === 0 ? 'Date limite de candidature aujourd’hui' : `Candidature : date limite dans ${n} jours`,
-        body: a.name,
-        date: at9(a.deadline, n),
-      });
-    }
+  // Invitation au bilan, le dernier jour de chacun des deux prochains mois.
+  for (const k of [0, 1]) {
+    const t = new Date(); const last = new Date(t.getFullYear(), t.getMonth() + k + 1, 0, 18, 0, 0);
+    items.push({ title: 'Ton bilan du mois t’attend', body: 'Trois questions pour prendre du recul sur ce mois de thèse.', date: last });
   }
   // iOS limite à 64 notifications programmées : on garde les plus proches.
   const upcoming = items.filter((i) => i.date.getTime() > now).sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 60);

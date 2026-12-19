@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
-import { C, Card, Label, P, Screen, StatRow, today } from '../../components/ui';
+import { C, Card, Label, P, RoundButton, Screen, StatRow, today } from '../../components/ui';
+import { exportCalendar } from '../../lib/ics';
+import { Deadline } from '../../lib/deadlines';
 import { useStore } from '../../lib/store';
 
-type Item = { date: string; title: string; context: string; target: string; kind: string };
+type Item = Deadline;
 const M = ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'];
 
 function DateBlock({ date, late }: { date: string; late: boolean }) {
@@ -18,16 +20,8 @@ function DateBlock({ date, late }: { date: string; late: boolean }) {
 }
 
 export default function Echeances() {
-  const { steps, applications } = useStore();
-  const items: Item[] = [];
-  for (const s of steps.filter((s) => !s.hidden)) {
-    if (s.dueDate && s.status !== 'done') items.push({ date: s.dueDate, title: s.title, context: 'Étape', target: `/step/${s.id}`, kind: 'step' });
-    for (const t of s.tasks) if (t.dueDate && !t.done) items.push({ date: t.dueDate, title: t.title, context: s.title, target: `/step/${s.id}`, kind: 'task' });
-  }
-  for (const a of applications) {
-    if (a.deadline && (a.status === 'a_preparer' || a.status === 'en_cours')) items.push({ date: a.deadline, title: a.name || 'Candidature', context: 'Date limite de candidature', target: `/candidature/${a.id}`, kind: 'app' });
-  }
-  items.sort((a, b) => a.date.localeCompare(b.date));
+  const { deadlines } = useStore();
+  const items: Item[] = deadlines;
   const t = today();
   const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
   const late = items.filter((i) => i.date < t);
@@ -44,7 +38,7 @@ export default function Echeances() {
   );
 
   return (
-    <Screen title="Échéances" subtitle="Étapes, tâches et candidatures datées">
+    <Screen title="Échéances" right={<RoundButton icon="calendar" label="Exporter vers l’agenda" onPress={() => exportCalendar(deadlines).then((m) => m && Alert.alert('Agenda', m))} />} subtitle="Tout ce qui est daté, au même endroit">
       <StatRow items={[
         { value: late.length, label: 'en retard' },
         { value: upcoming.filter((i) => i.date <= in30).length, label: 'sous 30 jours' },

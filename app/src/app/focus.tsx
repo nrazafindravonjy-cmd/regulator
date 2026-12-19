@@ -7,6 +7,7 @@ import Svg, { Circle } from 'react-native-svg';
 import { Text } from '../components/Text';
 import { Backdrop, Button, C, Chip, RoundButton } from '../components/ui';
 import { celebrate, haptic } from '../lib/feedback';
+import { dayKey } from '../lib/ritual';
 import { useStore } from '../lib/store';
 
 const PRESETS = [25, 50, 90];
@@ -64,7 +65,7 @@ export default function Focus() {
   const pick = (m: number) => { setMinutes(m); setLeft(m * 60); setRunning(false); };
   const finishTask = () => {
     if (!step || !task) return;
-    const tasks = step.tasks.map((t) => (t.id === task.id ? { ...t, done: true } : t));
+    const tasks = step.tasks.map((t) => (t.id === task.id ? { ...t, done: true, doneAt: dayKey() } : t));
     const all = tasks.every((t) => t.done);
     saveStep({ ...step, tasks, status: all ? 'done' : 'in_progress' });
     celebrate(all ? { title: 'Étape terminée', subtitle: step.title } : { title: 'Tâche faite', subtitle: task.title });

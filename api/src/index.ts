@@ -1,4 +1,5 @@
 import { PRIVACY_HTML } from './privacy';
+import { renderShare } from './share';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { sign, verify } from 'hono/jwt';
@@ -183,8 +184,37 @@ app.delete('/account', async (c) => {
   return c.json({ deleted: true });
 });
 
+async function sha256(text: string) {
+  return b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+}
+
+/** Crée (ou remplace) le lien de partage en lecture seule ; l’ancien lien cesse de fonctionner. */
+app.post('/account/share', async (c) => {
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => b.toString(16).padStart(2, '0')).join('');
+  await c.env.DB.prepare('UPDATE users SET share_hash = ? WHERE id = ?').bind(await sha256(token), c.get('userId')).run();
+  return c.json({ path: `/s/${token}` });
+});
+
+app.delete('/account/share', async (c) => {
+  await c.env.DB.prepare('UPDATE users SET share_hash = NULL WHERE id = ?').bind(c.get('userId')).run();
+  return c.json({ revoked: true });
+});
+
+app.get('/s/:token', async (c) => {
+  const token = c.req.param('token');
+  c.header('Cache-Control', 'no-store');
+  c.header('X-Robots-Tag', 'noindex');
+  if (!/^[0-9a-f]{36}$/.test(token)) return c.text('Lien invalide.', 404);
+  const user = await c.env.DB.prepare('SELECT id FROM users WHERE share_hash = ?').bind(await sha256(token)).first<{ id: string }>();
+  if (!user) return c.text('Ce lien de partage n’existe pas ou a été désactivé.', 404);
+  const { results } = await c.env.DB.prepare(
+    "SELECT kind, data FROM records WHERE user_id = ? AND deleted = 0 AND kind IN ('profile','step','chapter','publication')",
+  ).bind(user.id).all<{ kind: string; data: string }>();
+  return c.html(renderShare(results));
+});
+
 type InRecord = { id: string; kind: string; data: unknown; deleted: boolean; updatedAt: number };
-const KINDS = new Set(['profile', 'step', 'journal', 'application']);
+const KINDS = new Set(['profile', 'step', 'journal', 'application', 'meeting', 'chapter', 'publication', 'contact', 'expense', 'mood']);
 const MAX_BATCH = 500;
 
 /** Envoie les modifications locales ; la plus récente (updatedAt) l’emporte. */

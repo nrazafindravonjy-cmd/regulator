@@ -48,6 +48,8 @@ export type Task = {
   done: boolean;
   dueDate: string | null; // AAAA-MM-JJ
   custom: boolean;
+  /** Jour où la tâche a été cochée (pour le bilan mensuel). */
+  doneAt?: string | null;
 };
 
 export type StepStatus = 'todo' | 'in_progress' | 'done';
@@ -101,6 +103,12 @@ export type Profile = {
   contentVersion?: number;
   /** Règlement général de l’établissement, saisi par toi. */
   generalRegulation: string;
+  /** Budget : devise, montant mensuel du financement et date de fin. */
+  currency?: string;
+  monthlyFunding?: number | null;
+  fundingEnd?: string | null;
+  /** Unité de suivi de la rédaction. */
+  writingUnit?: 'pages' | 'mots';
 };
 
 export type JournalEntry = {
@@ -130,7 +138,74 @@ export type Application = {
   notes: string;
 };
 
-export type RecordKind = 'profile' | 'step' | 'journal' | 'application';
+export type RecordKind = 'profile' | 'step' | 'journal' | 'application' | 'meeting' | 'chapter' | 'publication' | 'contact' | 'expense' | 'mood';
+
+export type ActionItem = { id: string; title: string; dueDate: string | null; done: boolean };
+
+/** Réunion avec l’encadrement : préparation avant, décisions et actions après. */
+export type Meeting = {
+  id: string;
+  date: string;
+  with: string;
+  questions: string;
+  progress: string;
+  notes: string;
+  decisions: string;
+  actions: ActionItem[];
+};
+
+/** Chapitre du manuscrit, avec objectif et historique d’avancement. */
+export type Chapter = {
+  id: string;
+  title: string;
+  order: number;
+  target: number;
+  current: number;
+  log: { date: string; value: number }[];
+};
+
+export type PublicationType = 'article' | 'conference';
+export type PublicationStatus = 'idee' | 'redaction' | 'soumis' | 'revision' | 'accepte' | 'publie' | 'presente' | 'refuse';
+export const PUBLICATION_STATUS: Record<PublicationStatus, string> = {
+  idee: 'Idée / appel repéré', redaction: 'En rédaction', soumis: 'Soumis', revision: 'En révision',
+  accepte: 'Accepté', publie: 'Publié', presente: 'Présenté', refuse: 'Refusé',
+};
+export const PUBLICATION_OPEN: PublicationStatus[] = ['idee', 'redaction', 'soumis', 'revision', 'accepte'];
+
+/** Article de revue ou communication en conférence. */
+export type Publication = {
+  id: string;
+  type: PublicationType;
+  title: string;
+  venue: string;
+  status: PublicationStatus;
+  /** Date limite de soumission (appel à communications, numéro spécial…). */
+  deadline: string | null;
+  /** Date de réponse attendue ou date de la conférence. */
+  responseDate: string | null;
+  url: string;
+  notes: string;
+};
+
+export type Contact = {
+  id: string;
+  name: string;
+  role: string;
+  institution: string;
+  email: string;
+  phone: string;
+  lastContact: string | null;
+  /** Relance souhaitée tous les N jours (vide : pas de relance). */
+  followUpDays: number | null;
+  notes: string;
+};
+
+/** Mouvement d’argent : positif pour une rentrée, négatif pour une dépense. */
+export type Expense = { id: string; date: string; label: string; amount: number; category: string };
+export const EXPENSE_CATEGORIES = ['Bourse / salaire', 'Terrain', 'Mission / conférence', 'Matériel', 'Inscription / frais', 'Publication', 'Vie courante', 'Autre'];
+
+export type Mood = { id: string; date: string; value: 1 | 2 | 3 | 4 | 5 };
+export const MOODS = ['Difficile', 'Bof', 'Correct', 'Bien', 'Super'];
 
 export type SyncRecord = {
   id: string;

@@ -5,10 +5,14 @@ import * as api from './api';
 import { newId } from './id';
 import { rescheduleReminders } from './notifications';
 import { dayKey } from './ritual';
-import { Application, JournalEntry, Profile, RecordKind, Step, SyncRecord } from './types';
+import { clearVault } from './vault';
+import { collectDeadlines, Deadline } from './deadlines';
+import { Application, Contact, JournalEntry, Meeting, Profile, Publication, RecordKind, Step, SyncRecord } from './types';
 
 const STATE_KEY = 'local_state_v1';
 const ACTIVITY_KEY = 'activity_v1';
+export type ItemKind = 'meeting' | 'chapter' | 'publication' | 'contact' | 'expense' | 'mood';
+const ITEM_KINDS: ItemKind[] = ['meeting', 'chapter', 'publication', 'contact', 'expense', 'mood'];
 
 type LocalState = {
   records: Record<string, SyncRecord>;
@@ -40,8 +44,14 @@ type Store = {
   /** Remet l’app à zéro sur cet appareil (après suppression du compte). */
   wipeLocal: () => Promise<void>;
   activity: string[];
+  deadlines: Deadline[];
+  focusLog: Record<string, number>;
   focusMinutes: number;
   addFocus: (minutes: number) => void;
+  /** Collections génériques synchronisées (réunions, chapitres, publications…). */
+  list: <T>(kind: ItemKind) => T[];
+  saveItem: <T extends { id: string }>(kind: ItemKind, item: T) => void;
+  deleteItem: (kind: ItemKind, id: string) => void;
   saveStep: (step: Step) => void;
   addStep: (phase: Step['phase']) => Step;
   deleteStep: (id: string) => void;
@@ -61,7 +71,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [syncing, setSyncing] = useState(false);
   const [lastSyncError, setLastSyncError] = useState<string | null>(null);
   const [activity, setActivity] = useState<string[]>([]);
-  const [focusMinutes, setFocusMinutes] = useState(0);
+  const [focusLog, setFocusLog] = useState<Record<string, number>>({});
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -71,7 +81,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (raw) setState(JSON.parse(raw));
       setLoggedIn(!!(await api.getToken()));
       const act = await AsyncStorage.getItem(ACTIVITY_KEY);
-      if (act) { const a = JSON.parse(act); setActivity(a.days ?? []); setFocusMinutes(a.focus ?? 0); }
+      if (act) { const a = JSON.parse(act); setActivity(a.days ?? []); setFocusLog(a.log ?? (a.focus ? { [dayKey()]: a.focus } : {})); }
       setReady(true);
     })();
   }, []);
@@ -82,8 +92,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   // Jours actifs et temps de focus : gardés sur l’appareil pour le rituel quotidien.
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(ACTIVITY_KEY, JSON.stringify({ days: activity, focus: focusMinutes }));
-  }, [activity, focusMinutes, ready]);
+    if (ready) AsyncStorage.setItem(ACTIVITY_KEY, JSON.stringify({ days: activity, log: focusLog }));
+  }, [activity, focusLog, ready]);
   const markActive = useCallback(() => {
     const d = dayKey();
     setActivity((a) => (a.includes(d) ? a : [...a, d].slice(-400)));
@@ -143,16 +153,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const steps = useMemo(() => (live('step') as Step[]).sort((a, b) => a.order - b.order), [state.records]);
   const journal = useMemo(() => (live('journal') as JournalEntry[]).sort((a, b) => b.date.localeCompare(a.date)), [state.records]);
 
+  const lists = useMemo(() => {
+    const out: Partial<Record<ItemKind, unknown[]>> = {};
+    for (const r of Object.values(state.records)) {
+      if (r.deleted || !ITEM_KINDS.includes(r.kind as ItemKind)) continue;
+      (out[r.kind as ItemKind] ??= []).push(r.data);
+    }
+    return out;
+  }, [state.records]);
+
   const applications = useMemo(
     () => (live('application') as Application[]).sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999')),
     [state.records],
   );
 
-  // Rappels locaux reprogrammés quand les échéances changent.
-  const dueSignature = steps.map((s) => `${s.id}:${s.dueDate}:${s.status}:${s.hidden}:${s.tasks.map((t) => `${t.dueDate}${t.done}`).join(',')}`).join('|') + applications.map((a) => `${a.id}:${a.deadline}:${a.status}`).join('|');
+  // Rappels locaux reprogrammés quand une échéance change.
+  const deadlines = useMemo(() => collectDeadlines({
+    steps, applications, profile,
+    meetings: (lists.meeting ?? []) as Meeting[], publications: (lists.publication ?? []) as Publication[], contacts: (lists.contact ?? []) as Contact[],
+  }), [steps, applications, lists, profile]);
+  const dueSignature = deadlines.map((d) => `${d.date}${d.title}${d.remind.join()}`).join('|');
   useEffect(() => {
     if (!ready) return;
-    const t = setTimeout(() => rescheduleReminders(steps, applications).catch(() => {}), 1500);
+    const t = setTimeout(() => rescheduleReminders(deadlines).catch(() => {}), 1500);
     return () => clearTimeout(t);
   }, [dueSignature, ready]);
 
@@ -184,10 +207,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     logout: async () => {
       await api.clearToken();
-      await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY]);
+      await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
+      clearVault();
       setState(EMPTY);
       setActivity([]);
-      setFocusMinutes(0);
+      setFocusLog({});
       setLoggedIn(false);
     },
     startJourney: (p) => {
@@ -213,15 +237,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     },
     wipeLocal: async () => {
       await api.clearToken();
-      await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY]);
+      await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
+      clearVault();
       setState(EMPTY);
       setActivity([]);
-      setFocusMinutes(0);
+      setFocusLog({});
       setLoggedIn(false);
     },
     activity,
-    focusMinutes,
-    addFocus: (min) => { setFocusMinutes((m) => m + min); markActive(); },
+    deadlines,
+    focusLog,
+    focusMinutes: Object.values(focusLog).reduce((a, b) => a + b, 0),
+    addFocus: (min) => { const d = dayKey(); setFocusLog((l) => ({ ...l, [d]: (l[d] ?? 0) + min })); markActive(); },
+    list: <T,>(kind: ItemKind) => (lists[kind] ?? []) as T[],
+    saveItem: (kind, item) => { markActive(); write([{ id: item.id, kind, data: item }]); },
+    deleteItem: (kind, id) => write([{ id, kind, data: null, deleted: true }]),
     saveStep: (s) => { markActive(); write([{ id: s.id, kind: 'step', data: s }]); },
     addStep: (phase) => {
       const inPhase = steps.filter((s) => s.phase === phase);

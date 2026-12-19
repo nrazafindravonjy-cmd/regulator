@@ -7,7 +7,11 @@ import { Badge, Button, C, Card, Label, P, Pill, ProgressBar, RoundButton, Scree
 import { describeJourney } from '../../content';
 import { dailyMessage, dayKey, greeting, streakOf } from '../../lib/ritual';
 import { useStore } from '../../lib/store';
-import { PHASES, Step } from '../../lib/types';
+import { Meeting, MOODS, Mood, PHASES, Step } from '../../lib/types';
+import { Tile } from '../../components/forms';
+import { haptic } from '../../lib/feedback';
+
+const MOOD_COLORS = ['#FF6B81', '#E8B04F', '#8E8E9C', '#B4AAFF', '#7C6CFF'];
 
 function StepLine({ step, last }: { step: Step; last: boolean }) {
   const done = step.tasks.filter((t) => t.done).length;
@@ -30,7 +34,15 @@ function StepLine({ step, last }: { step: Step; last: boolean }) {
 }
 
 export default function Parcours() {
-  const { steps, profile, addStep, activity, focusMinutes } = useStore();
+  const { steps, profile, addStep, activity, focusMinutes, list, saveItem } = useStore();
+  const moods = list<Mood>('mood').sort((a, b) => b.date.localeCompare(a.date));
+  const todayMood = moods.find((m) => m.date === dayKey());
+  const recent = moods.filter((m) => m.date >= dayKey(new Date(Date.now() - 7 * 86400000)));
+  const lowMood = recent.length >= 3 && recent.reduce((s, m) => s + m.value, 0) / recent.length <= 2;
+  const wellbeing = steps.find((s) => s.templateKey === 'bien-etre');
+  const openActions = list<Meeting>('meeting').flatMap((m) => m.actions).filter((a) => !a.done).length;
+  const defense = steps.find((s) => s.templateKey === 'jour-j' && s.dueDate);
+  const defenseIn = defense?.dueDate && defense.dueDate >= dayKey() ? Math.round((new Date(defense.dueDate + 'T00:00:00').getTime() - new Date(dayKey() + 'T00:00:00').getTime()) / 86400000) : null;
   const [showHidden, setShowHidden] = useState(false);
   const [openSituations, setOpenSituations] = useState(false);
   const active = steps.filter((s) => !s.hidden && s.phase !== 'situations');
@@ -63,20 +75,49 @@ export default function Parcours() {
           {focusMinutes ? <Text style={{ fontSize: 13, color: C.muted }}>{Math.round(focusMinutes / 60 * 10) / 10} h de focus</Text> : null}
         </View>
         <Text style={{ fontSize: 15, color: C.text, marginTop: 14, fontStyle: 'italic' }}>{dailyMessage()}</Text>
+        <Text style={{ fontSize: 13, color: C.muted, marginTop: 16, marginBottom: 8, fontWeight: '600', letterSpacing: 1, textTransform: 'uppercase' }}>Mon humeur aujourd’hui</Text>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {MOODS.map((m, i) => {
+            const on = todayMood?.value === i + 1;
+            return (
+              <Pressable key={m} onPress={() => { haptic(); saveItem<Mood>('mood', { id: `mood-${dayKey()}`, date: dayKey(), value: (i + 1) as Mood['value'] }); }}
+                style={{ flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 14, backgroundColor: on ? C.primary : C.card }}>
+                <View style={{ width: 8 + i * 3, height: 8 + i * 3, borderRadius: 10, backgroundColor: on ? '#fff' : MOOD_COLORS[i], marginBottom: 6 }} />
+                <Text style={{ fontSize: 11, color: on ? '#fff' : C.muted, fontWeight: on ? '700' : '500' }}>{m}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </Card>
 
-      <View style={{ flexDirection: 'row', gap: 10, marginBottom: 12 }}>
-        <Pressable onPress={() => router.push('/carte')} style={({ pressed }) => ({ flex: 1, backgroundColor: C.card, borderRadius: 24, padding: 18, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-          <Icon name="map" size={22} color={C.glow} />
-          <Text style={{ fontSize: 16, fontWeight: '700', color: C.text, marginTop: 10 }}>Carte</Text>
-          <Text style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>Voir le chemin</Text>
-        </Pressable>
-        <Pressable onPress={() => router.push('/focus')} style={({ pressed }) => ({ flex: 1, backgroundColor: C.primary, borderRadius: 24, padding: 18, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-          <Icon name="focus" size={22} color="#fff" />
-          <Text style={{ fontSize: 16, fontWeight: '700', color: '#fff', marginTop: 10 }}>Focus</Text>
-          <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', marginTop: 2 }}>Séance minutée</Text>
-        </Pressable>
-      </View>
+      {defenseIn != null ? (
+        <Card style={{ backgroundColor: C.primarySoft, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Text style={{ fontSize: 44, fontWeight: '800', color: C.glow }}>{defenseIn}</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 17, fontWeight: '700', color: C.text }}>{defenseIn === 0 ? 'C’est le jour J. Tu es prêt·e.' : `jour${defenseIn > 1 ? 's' : ''} avant ta soutenance`}</Text>
+            <Text style={{ fontSize: 13, color: C.muted, marginTop: 2 }}>{shortDate(defense!.dueDate!)}</Text>
+          </View>
+        </Card>
+      ) : null}
+
+      {lowMood ? (
+        <Card style={{ backgroundColor: C.warnSoft }} onPress={() => wellbeing && router.push(`/step/${wellbeing.id}`)}>
+          <Text style={{ fontSize: 17, fontWeight: '700', color: C.warn }}>Ces derniers jours semblent difficiles</Text>
+          <Text style={{ fontSize: 14, color: C.text, marginTop: 6 }}>C’est fréquent pendant une thèse, et tu n’as pas à le traverser seul·e. L’étape « Bien-être » rassemble des ressources et des numéros d’aide.</Text>
+        </Card>
+      ) : null}
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 12 }} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
+        <Tile icon="focus" title="Focus" subtitle="Séance minutée" href="/focus" accent />
+        <Tile icon="map" title="Carte" subtitle="Voir le chemin" href="/carte" />
+        <Tile icon="people" title="Réunions" subtitle={openActions ? `${openActions} action${openActions > 1 ? 's' : ''} à faire` : 'Préparer, décider'} href="/reunions" />
+        <Tile icon="pen" title="Rédaction" subtitle="Rythme d’écriture" href="/redaction" />
+        <Tile icon="book" title="Publications" subtitle="Articles, conférences" href="/publications" />
+        <Tile icon="contact" title="Contacts" subtitle="Qui relancer" href="/contacts" />
+        <Tile icon="folder" title="Documents" subtitle="Coffre local" href="/documents" />
+        <Tile icon="wallet" title="Budget" subtitle="Financement" href="/budget" />
+        <Tile icon="chart" title="Bilan" subtitle="Le mois en revue" href="/bilan" />
+      </ScrollView>
 
       <Card>
         <Text style={{ fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.5 }} numberOfLines={2}>{profile?.thesisTitle || 'Ma thèse'}</Text>
