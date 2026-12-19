@@ -12,8 +12,17 @@ const DEFAULT_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
 const TOKEN_KEY = 'auth_token';
 const URL_KEY = 'api_url';
 const EMAIL_KEY = 'account_email';
+const ACCOUNT_KEY = 'account_id';
 /** Adresse du dernier compte connecté sur cet appareil. */
 export const lastEmail = () => SecureStore.getItemAsync(EMAIL_KEY);
+/** Serveur + e-mail : changer de serveur avec le même e-mail est aussi un autre compte (autre curseur). */
+export const lastAccount = () => SecureStore.getItemAsync(ACCOUNT_KEY);
+export const accountId = async (email: string) => `${await getApiUrl()}|${email.trim().toLowerCase()}`;
+async function remember(token: string, email: string) {
+  await SecureStore.setItemAsync(TOKEN_KEY, token);
+  await SecureStore.setItemAsync(EMAIL_KEY, email.trim().toLowerCase());
+  await SecureStore.setItemAsync(ACCOUNT_KEY, await accountId(email));
+}
 
 export async function getApiUrl() {
   return (await SecureStore.getItemAsync(URL_KEY)) ?? DEFAULT_API;
@@ -63,8 +72,7 @@ export async function authenticate(mode: 'login' | 'register', email: string, pa
     method: 'POST',
     body: JSON.stringify({ email, password }),
   });
-  await SecureStore.setItemAsync(TOKEN_KEY, token);
-  await SecureStore.setItemAsync(EMAIL_KEY, email.trim().toLowerCase());
+  await remember(token, email);
   return recoveryCode ?? null;
 }
 
@@ -74,8 +82,7 @@ export async function resetPassword(email: string, recoveryCode: string, newPass
     method: 'POST',
     body: JSON.stringify({ email, recoveryCode, newPassword }),
   });
-  await SecureStore.setItemAsync(TOKEN_KEY, token);
-  await SecureStore.setItemAsync(EMAIL_KEY, email.trim().toLowerCase());
+  await remember(token, email);
   return next;
 }
 

@@ -272,7 +272,8 @@ app.post('/sync', async (c) => {
   );
   if (records.length > MAX_BATCH) return c.json({ error: `Maximum ${MAX_BATCH} enregistrements par envoi.` }, 413);
   const encoded = records.map((r) => (r.deleted ? null : JSON.stringify(r.data ?? null)));
-  if (encoded.some((d) => d && d.length > MAX_RECORD_BYTES)) return c.json({ error: 'Un élément dépasse la taille maximale (512 Ko).' }, 413);
+  const enc = new TextEncoder();
+  if (encoded.some((d) => d && enc.encode(d).length > MAX_RECORD_BYTES)) return c.json({ error: 'Un élément dépasse la taille maximale (512 Ko).' }, 413);
   if (!records.length) return c.json({ cursor: 0 });
 
   // Réserve atomiquement une plage de numéros de séquence pour cet utilisateur.

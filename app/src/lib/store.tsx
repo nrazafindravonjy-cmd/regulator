@@ -229,10 +229,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }), [steps, applications, byKind, profile]);
   const dueSignature = deadlines.map((d) => `${d.date}${d.title}${d.remind.join()}`).join('|');
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !profile) return; // déconnecté ou sans parcours : aucun rappel, pas même le bilan
     const t = setTimeout(() => rescheduleReminders(deadlines).catch(() => {}), 1500);
     return () => clearTimeout(t);
-  }, [dueSignature, ready]);
+  }, [dueSignature, ready, !!profile]);
 
   // Nouveau contenu livré avec une mise à jour de l’app : on complète le parcours existant.
   useEffect(() => {
@@ -250,9 +250,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     lastSyncError,
     login: async (mode, email, password) => {
       // Un autre compte sur cet appareil : on repart d’un état vide pour ne jamais mélanger deux comptes.
-      const previous = await api.lastEmail();
+      // Ancien format (e-mail seul) : on le complète avec le serveur actuel pour ne pas tout effacer à la mise à jour.
+      const previous = (await api.lastAccount()) ?? (await api.lastEmail().then(async (m) => (m ? api.accountId(m) : null)));
+      const target = await api.accountId(email);
       const code = await api.authenticate(mode, email, password);
-      if (previous && previous !== email.trim().toLowerCase()) {
+      if (previous && previous !== target) {
         await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
         clearVault(); cancelReminders();
         commit(EMPTY); setActivity([]); setFocusLog({});
@@ -267,9 +269,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return code;
     },
     reset: async (email, code, newPassword) => {
-      const previous = await api.lastEmail();
+      // Ancien format (e-mail seul) : on le complète avec le serveur actuel pour ne pas tout effacer à la mise à jour.
+      const previous = (await api.lastAccount()) ?? (await api.lastEmail().then(async (m) => (m ? api.accountId(m) : null)));
+      const target = await api.accountId(email);
       const next = await api.resetPassword(email, code, newPassword);
-      if (previous && previous !== email.trim().toLowerCase()) {
+      if (previous && previous !== target) {
         await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
         clearVault(); cancelReminders();
         commit(EMPTY); setActivity([]); setFocusLog({});

@@ -15,6 +15,10 @@ Notifications.setNotificationHandler({
 /** Vérifie l’autorisation ; ne la demande que si `ask` (à un moment où l’utilisateur comprend pourquoi). */
 export async function ensurePermission(ask = false): Promise<boolean> {
   if (Platform.OS === 'web') return false;
+  // Android 13+ : sans canal, la demande d’autorisation ne s’affiche pas et les rappels n’ont pas de catégorie.
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync('default', { name: 'Rappels de thèse', importance: Notifications.AndroidImportance.DEFAULT }).catch(() => {});
+  }
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
   if (!ask || !current.canAskAgain) return false;
@@ -28,10 +32,13 @@ function at9(date: string, daysBefore: number) {
 }
 
 /** Supprime tous les rappels (déconnexion, suppression du compte). */
-export async function cancelReminders() {
-  lastSignature = '';
-  if (Platform.OS === 'web') return;
-  await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+export function cancelReminders() {
+  // Passe par la même file : une reprogrammation en cours ne peut pas recréer des rappels après coup.
+  queue = queue.then(async () => {
+    lastSignature = '';
+    if (Platform.OS !== 'web') await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+  });
+  return queue;
 }
 
 /** Prévient de la fin d’une séance de focus si l’app est en arrière-plan ; renvoie l’identifiant à annuler. */
@@ -47,9 +54,15 @@ export async function cancelFocusEnd(id: string | null) {
 }
 
 let lastSignature = '';
+let queue: Promise<void> = Promise.resolve();
 
 /** Reprogramme tous les rappels locaux à partir de la liste unique des échéances. */
-export async function rescheduleReminders(deadlines: Deadline[]) {
+export function rescheduleReminders(deadlines: Deadline[]) {
+  // Une seule reprogrammation à la fois : deux passes entremêlées créeraient des rappels en double.
+  queue = queue.then(() => doReschedule(deadlines)).catch(() => { lastSignature = ''; });
+  return queue;
+}
+async function doReschedule(deadlines: Deadline[]) {
   if (!(await ensurePermission())) return;
   const plan = buildPlan(deadlines);
   // Rien n’a changé depuis la dernière programmation : on évite d’annuler et de reprogrammer 60 rappels.
@@ -80,6 +93,6 @@ function buildPlan(deadlines: Deadline[]) {
     items.push({ title: 'Ton bilan du mois t’attend', body: 'Trois questions pour prendre du recul sur ce mois de thèse.', date: last });
   }
   // iOS limite à 64 notifications programmées : on garde les plus proches.
-  const upcoming = items.filter((i) => i.date.getTime() > now).sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 60);
+  const upcoming = items.filter((i) => Number.isFinite(i.date.getTime()) && i.date.getTime() > now).sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 60);
   return upcoming;
 }

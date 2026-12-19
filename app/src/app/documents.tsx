@@ -20,26 +20,38 @@ export default function Documents() {
   const [category, setCategory] = useState('Inscription');
   const dir = Platform.OS === 'web' ? null : new Directory(Paths.document, 'coffre');
 
-  useEffect(() => { AsyncStorage.getItem(KEY).then((r) => r && setDocs(JSON.parse(r))); }, []);
-  const persist = (d: Doc[]) => { setDocs(d); AsyncStorage.setItem(KEY, JSON.stringify(d)); };
+  useEffect(() => {
+    AsyncStorage.getItem(KEY).then((r) => { try { if (r) setDocs(JSON.parse(r)); } catch {} }).catch(() => {});
+  }, []);
+  // Mise à jour fonctionnelle : jamais d’écrasement par une liste périmée après un sélecteur de fichiers.
+  const persist = (f: (d: Doc[]) => Doc[]) => setDocs((cur) => { const next = f(cur); AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {}); return next; });
+  // iOS change le chemin du dossier de l’app à chaque mise à jour : on retrouve le fichier par son nom.
+  const fileOf = (d: Doc) => new File(dir!, d.file.split('/').pop()!);
 
   const add = async () => {
     if (!dir) { Alert.alert('Coffre', 'Le coffre de documents fonctionne sur téléphone uniquement.'); return; }
-    const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
-    if (res.canceled || !res.assets?.[0]) return;
-    const a = res.assets[0];
-    if (!dir.exists) dir.create();
-    const id = newId();
-    const dest = new File(dir, `${id}-${a.name.replace(/[^\w.\-]/g, '_')}`);
-    await new File(a.uri).copy(dest);
-    persist([{ id, name: a.name, file: dest.uri, category, added: dayKey(), size: a.size ?? 0 }, ...docs]);
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+      if (res.canceled || !res.assets?.[0]) return;
+      const a = res.assets[0];
+      if (!dir.exists) dir.create();
+      const id = newId();
+      const name = `${id}-${a.name.replace(/[^\w.\-]/g, '_').slice(-80)}`;
+      await new File(a.uri).copy(new File(dir, name));
+      const cat = category;
+      persist((d) => [{ id, name: a.name, file: name, category: cat, added: dayKey(), size: a.size ?? 0 }, ...d]);
+    } catch {
+      Alert.alert('Ajout impossible', 'Le fichier n’a pas pu être copié dans le coffre (espace insuffisant ou fichier inaccessible).');
+    }
   };
   const open = async (d: Doc) => {
-    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(d.file, { dialogTitle: d.name });
+    const f = fileOf(d);
+    if (!f.exists) { Alert.alert('Fichier introuvable', 'Ce document n’est plus sur le téléphone. Supprime-le de la liste puis ajoute-le à nouveau.'); return; }
+    if (await Sharing.isAvailableAsync()) await Sharing.shareAsync(f.uri, { dialogTitle: d.name }).catch(() => {});
   };
   const del = (d: Doc) => Alert.alert('Supprimer ce document ?', d.name, [
     { text: 'Annuler', style: 'cancel' },
-    { text: 'Supprimer', style: 'destructive', onPress: () => { try { new File(d.file).delete(); } catch {} persist(docs.filter((x) => x.id !== d.id)); } },
+    { text: 'Supprimer', style: 'destructive', onPress: () => { try { const f = fileOf(d); if (f.exists) f.delete(); } catch {} persist((cur) => cur.filter((x) => x.id !== d.id)); } },
   ]);
 
   return (

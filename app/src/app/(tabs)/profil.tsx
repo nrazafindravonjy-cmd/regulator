@@ -219,10 +219,16 @@ export default function ProfilScreen() {
         kind="danger"
         title="Se déconnecter"
         onPress={() =>
-          Alert.alert('Se déconnecter ?', 'Les modifications non synchronisées sur cet appareil seront perdues.', [
-            { text: 'Annuler', style: 'cancel' },
-            { text: 'Se déconnecter', style: 'destructive', onPress: async () => { await logout(); router.replace('/login'); } },
-          ])
+          // On envoie d’abord ce qui reste : se déconnecter ne doit rien perdre quand le réseau est là.
+          sync().then((ok) => {
+            const out = async () => { await logout(); router.replace('/login'); };
+            if (ok) return Alert.alert('Se déconnecter ?', 'Tout est synchronisé : tu retrouveras tes données en te reconnectant.', [
+              { text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', onPress: out },
+            ]);
+            Alert.alert('Synchronisation impossible', 'Des modifications de cet appareil n’ont pas pu être envoyées. Te déconnecter maintenant les effacera.', [
+              { text: 'Rester connecté', style: 'cancel' }, { text: 'Se déconnecter quand même', style: 'destructive', onPress: out },
+            ]);
+          })
         }
       />
       <P muted style={{ textAlign: 'center', marginTop: 12, fontSize: 12 }}>

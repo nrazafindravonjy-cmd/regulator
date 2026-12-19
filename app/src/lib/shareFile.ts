@@ -17,7 +17,7 @@ export async function shareTextFile(name: string, content: string, mimeType: str
   const file = new File(Paths.cache, name);
   if (file.exists) file.delete();
   file.create();
-  file.write(content);
+  await file.write(content);
   if (await Sharing.isAvailableAsync()) {
     await Sharing.shareAsync(file.uri, { mimeType, UTI: uti, dialogTitle: name });
     return null;
