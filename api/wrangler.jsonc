@@ -8,7 +8,7 @@
       "binding": "DB",
       "database_name": "my-phd-journey-db",
       // Remplace par l’ID affiché par : npx wrangler d1 create my-phd-journey-db
-      "database_id": "REMPLACER_PAR_ID_D1"
+      "database_id": "0026b142-b618-48fd-861a-64c3f2dbf495"
     }
   ]
   // Secrets à définir : npx wrangler secret put JWT_SECRET  puis  npx wrangler secret put ADMIN_TOKEN
