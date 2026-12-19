@@ -72,13 +72,13 @@ export default function Parcours() {
       </Card>
 
       {current ? (
-        <Card onPress={() => router.push(`/step/${current.id}`)} style={{ backgroundColor: C.text }}>
-          <Text style={{ fontSize: 13, color: '#A9A6C9', letterSpacing: 1.6, textTransform: 'uppercase', fontWeight: '600' }}>Prochaine étape</Text>
-          <Text style={{ fontSize: 20, color: '#fff', fontWeight: '600', marginTop: 8, letterSpacing: -0.4 }}>{current.title}</Text>
+        <Card onPress={() => router.push(`/step/${current.id}`)} style={{ backgroundColor: C.primary }}>
+          <Text style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', letterSpacing: 1.6, textTransform: 'uppercase', fontWeight: '600' }}>Prochaine étape</Text>
+          <Text style={{ fontSize: 20, color: C.onPrimary, fontWeight: '600', marginTop: 8, letterSpacing: -0.4 }}>{current.title}</Text>
           {nextTask ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 14, gap: 10 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.glow }} />
-              <Text style={{ color: '#E6E4F5', fontSize: 15, flex: 1 }}>{nextTask.title}</Text>
+              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.onPrimary }} />
+              <Text style={{ color: 'rgba(255,255,255,0.88)', fontSize: 15, flex: 1 }}>{nextTask.title}</Text>
             </View>
           ) : null}
         </Card>

@@ -18,8 +18,8 @@ export function TabBar({ state, descriptors, navigation }: Props) {
     <View style={{ position: 'absolute', left: 12, right: 12, bottom: Math.max(insets.bottom, 12) }}>
       <View
         style={{
-          flexDirection: 'row', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 34, padding: 6,
-          shadowColor: '#2A2350', shadowOpacity: 0.12, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8,
+          flexDirection: 'row', backgroundColor: 'rgba(28,28,38,0.96)', borderWidth: 1, borderColor: C.border, borderRadius: 34, padding: 6,
+          shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 8,
         }}
       >
         {state.routes.map((route, i) => {
@@ -35,10 +35,10 @@ export function TabBar({ state, descriptors, navigation }: Props) {
                 const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
                 if (!active && !e.defaultPrevented) navigation.navigate(route.name);
               }}
-              style={{ flex: active ? 1.35 : 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 28, backgroundColor: active ? C.text : 'transparent' }}
+              style={{ flex: active ? 1.35 : 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10, borderRadius: 28, backgroundColor: active ? C.primary : 'transparent' }}
             >
-              <Icon name={ICONS[route.name] ?? 'path'} size={21} color={active ? '#fff' : C.muted} />
-              <Text numberOfLines={1} style={{ fontSize: 11, marginTop: 3, color: active ? '#fff' : C.muted, fontWeight: active ? '600' : '400' }}>{label}</Text>
+              <Icon name={ICONS[route.name] ?? 'path'} size={21} color={active ? C.onPrimary : C.muted} />
+              <Text numberOfLines={1} style={{ fontSize: 11, marginTop: 3, color: active ? C.onPrimary : C.muted, fontWeight: active ? '600' : '400' }}>{label}</Text>
             </Pressable>
           );
         })}

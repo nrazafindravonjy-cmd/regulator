@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true
     },
@@ -26,6 +26,7 @@
       "expo-secure-store",
       "expo-notifications"
     ],
-    "scheme": "thesecompagnon"
+    "scheme": "thesecompagnon",
+    "backgroundColor": "#0E0E13"
   }
 }

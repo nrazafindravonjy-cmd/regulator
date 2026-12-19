@@ -65,7 +65,7 @@ export default function ProfilScreen() {
     <Screen title="Profil" subtitle={`${profile.name || 'Doctorant·e'} · thèse débutée le ${shortDate(profile.startDate)}`}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <LinearGradient colors={[C.primary, '#9C8CFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#fff', fontSize: 24, fontWeight: '600' }}>{initials}</Text>
+          <Text style={{ color: C.onPrimary, fontSize: 24, fontWeight: '600' }}>{initials}</Text>
         </LinearGradient>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.5 }} numberOfLines={1}>{profile.name || 'Ajoute ton nom'}</Text>

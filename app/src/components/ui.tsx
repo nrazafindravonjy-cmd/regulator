@@ -5,28 +5,30 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, Vie
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './Icon';
 
-/** Palette : encre profonde, accent violet électrique, surfaces blanches sur fond brumeux. */
+/** Palette sombre : fond presque noir, surfaces anthracite, accent violet électrique. */
 export const C = {
-  bg: '#F5F5F8',
-  card: '#FFFFFF',
-  text: '#14141A',
-  muted: '#8B8B96',
-  faint: '#B9B9C3',
-  border: '#ECECF1',
-  primary: '#5B4CF0',
-  primarySoft: '#EEECFF',
-  glow: '#D9D3FF',
-  success: '#5B4CF0',
-  successSoft: '#EEECFF',
-  warn: '#B7791F',
-  warnSoft: '#FBF3E4',
-  danger: '#D1435B',
-  dangerSoft: '#FCEBEE',
+  bg: '#0E0E13',
+  card: '#17171F',
+  card2: '#20202B',
+  text: '#F2F2F7',
+  muted: '#8E8E9C',
+  faint: '#55556A',
+  border: '#272733',
+  primary: '#7C6CFF',
+  onPrimary: '#FFFFFF',
+  primarySoft: '#221E3D',
+  glow: '#B4AAFF',
+  success: '#7C6CFF',
+  successSoft: '#221E3D',
+  warn: '#E8B04F',
+  warnSoft: '#2B2314',
+  danger: '#FF6B81',
+  dangerSoft: '#2E161C',
 };
 
 const shadow = {
-  shadowColor: '#2A2350',
-  shadowOpacity: 0.06,
+  shadowColor: '#000000',
+  shadowOpacity: 0.35,
   shadowRadius: 18,
   shadowOffset: { width: 0, height: 8 },
   elevation: 2,
@@ -36,7 +38,7 @@ const shadow = {
 export function Backdrop() {
   return (
     <LinearGradient
-      colors={['#E4DFFF', '#F3F2FA', '#F6F6F8']}
+      colors={['#1D1840', '#121219', '#0E0E13']}
       locations={[0, 0.35, 1]}
       start={{ x: 1, y: 0 }}
       end={{ x: 0.2, y: 0.7 }}
@@ -66,7 +68,6 @@ export function Screen({ title, subtitle, back, right, children, scroll = true }
       </View>
       {title ? (
         <View style={{ marginTop: 6, marginBottom: 18 }}>
-          <Text numberOfLines={1} ellipsizeMode="clip" style={s.ghost}>{title}</Text>
           <Text style={s.title}>{title}</Text>
           {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
         </View>
@@ -90,8 +91,8 @@ export function Screen({ title, subtitle, back, right, children, scroll = true }
 
 export function RoundButton({ icon, onPress, label, dark }: { icon: IconName; onPress: () => void; label: string; dark?: boolean }) {
   return (
-    <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.round, dark && { backgroundColor: C.text }, { opacity: pressed ? 0.7 : 1 }]}>
-      <Icon name={icon} color={dark ? '#fff' : C.text} size={20} />
+    <Pressable accessibilityLabel={label} accessibilityRole="button" onPress={onPress} style={({ pressed }) => [s.round, dark && { backgroundColor: C.primary }, { opacity: pressed ? 0.7 : 1 }]}>
+      <Icon name={icon} color={C.text} size={20} />
     </Pressable>
   );
 }
@@ -169,7 +170,7 @@ export function Badge({ value, label, progress, onPress }: { value: string; labe
   return (
     <Pressable onPress={onPress} style={{ alignItems: 'center', width: 76 }}>
       <View style={[s.badge, full ? { backgroundColor: C.primary, ...s.badgeGlow } : progress > 0 ? { borderColor: C.primary, borderWidth: 2.5, backgroundColor: C.primarySoft } : null]}>
-        <Text style={{ fontSize: 18, fontWeight: '700', color: full ? '#fff' : progress > 0 ? C.primary : C.faint }}>{value}</Text>
+        <Text style={{ fontSize: 18, fontWeight: '700', color: full ? C.onPrimary : progress > 0 ? C.primary : C.faint }}>{value}</Text>
       </View>
       <Text numberOfLines={2} style={{ fontSize: 12, color: full || progress > 0 ? C.text : C.faint, marginTop: 6, textAlign: 'center' }}>{label}</Text>
     </Pressable>
@@ -178,7 +179,7 @@ export function Badge({ value, label, progress, onPress }: { value: string; labe
 
 export function Pill({ label, tone = 'accent', icon }: { label: string; tone?: 'accent' | 'muted' | 'warn' | 'danger' | 'dark'; icon?: IconName }) {
   const map = {
-    accent: [C.primary, '#fff'], muted: [C.border, C.muted], warn: [C.warnSoft, C.warn], danger: [C.dangerSoft, C.danger], dark: [C.text, '#fff'],
+    accent: [C.primary, C.onPrimary], muted: [C.card2, C.muted], warn: [C.warnSoft, C.warn], danger: [C.dangerSoft, C.danger], dark: [C.card2, C.text],
   } as const;
   const [bg, fg] = map[tone];
   return (
@@ -192,8 +193,8 @@ export function Pill({ label, tone = 'accent', icon }: { label: string; tone?: '
 export function Button({ title, onPress, kind = 'primary', small, disabled }: {
   title: string; onPress: () => void; kind?: 'primary' | 'secondary' | 'danger'; small?: boolean; disabled?: boolean;
 }) {
-  const bg = kind === 'primary' ? C.text : kind === 'danger' ? C.dangerSoft : C.card;
-  const fg = kind === 'primary' ? '#fff' : kind === 'danger' ? C.danger : C.text;
+  const bg = kind === 'primary' ? C.primary : kind === 'danger' ? C.dangerSoft : C.card2;
+  const fg = kind === 'primary' ? C.onPrimary : kind === 'danger' ? C.danger : C.text;
   return (
     <Pressable
       accessibilityRole="button"
@@ -222,8 +223,8 @@ export function Field({ label, hint, ...props }: TextInputProps & { label?: stri
 
 export function Chip({ label, active, onPress, color }: { label: string; active?: boolean; onPress?: () => void; color?: string }) {
   return (
-    <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: color ?? C.text, borderColor: color ?? C.text }]}>
-      <Text style={{ color: active ? '#fff' : C.text, fontSize: 14, fontWeight: active ? '600' : '400' }}>{label}</Text>
+    <Pressable onPress={onPress} style={[s.chip, active && { backgroundColor: color ?? C.primary, borderColor: color ?? C.primary }]}>
+      <Text style={{ color: active ? C.onPrimary : C.text, fontSize: 14, fontWeight: active ? '600' : '400' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -240,7 +241,7 @@ export function Checkbox({ checked, onPress }: { checked: boolean; onPress: () =
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={onPress} hitSlop={8}
       style={[s.check, checked && { backgroundColor: C.primary, borderColor: C.primary }]}>
-      {checked ? <Icon name="check" size={14} color="#fff" stroke={3} /> : null}
+      {checked ? <Icon name="check" size={14} color={C.onPrimary} stroke={3} /> : null}
     </Pressable>
   );
 }
@@ -258,10 +259,9 @@ export function shortDate(d: string) {
 }
 
 const s = StyleSheet.create({
-  ghost: { position: 'absolute', top: -22, left: -6, right: -40, fontSize: 92, fontWeight: '800', color: '#14141A', opacity: 0.045, letterSpacing: -3 },
   title: { fontSize: 46, fontWeight: '400', color: C.text, letterSpacing: -1.6 },
   subtitle: { fontSize: 15, color: C.muted, marginTop: 4 },
-  round: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(255,255,255,0.75)', alignItems: 'center', justifyContent: 'center', ...shadow },
+  round: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center', ...shadow },
   card: { backgroundColor: C.card, borderRadius: 28, padding: 20, marginBottom: 12, ...shadow },
   label: { fontSize: 13, fontWeight: '600', color: C.muted, letterSpacing: 1.6, textTransform: 'uppercase' },
   h1: { fontSize: 28, fontWeight: '600', color: C.text, letterSpacing: -0.8, marginBottom: 6 },
@@ -269,16 +269,16 @@ const s = StyleSheet.create({
   p: { fontSize: 15, lineHeight: 23, color: C.text },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: C.border, gap: 8 },
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: C.primary, marginHorizontal: -4, zIndex: 1, borderWidth: 3, borderColor: C.bg },
-  badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.border, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' },
   badgeGlow: { shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
   btn: { paddingVertical: 15, paddingHorizontal: 18, borderRadius: 999, alignItems: 'center', marginVertical: 5 },
   btnSmall: { paddingVertical: 10, paddingHorizontal: 14 },
   btnText: { fontSize: 16, fontWeight: '600' },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: C.muted, marginBottom: 6, letterSpacing: 1, textTransform: 'uppercase' },
   hint: { fontSize: 12, color: C.muted, marginTop: 6 },
-  input: { backgroundColor: C.card, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, color: C.text, borderWidth: 1, borderColor: C.border },
-  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: C.border, marginRight: 8, marginBottom: 8, backgroundColor: C.card },
+  input: { backgroundColor: C.card2, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 14, fontSize: 16, color: C.text, borderWidth: 1, borderColor: C.border },
+  chip: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: C.border, marginRight: 8, marginBottom: 8, backgroundColor: C.card2 },
   barBg: { height: 6, backgroundColor: C.border, borderRadius: 3, overflow: 'hidden' },
   barFg: { height: 6, backgroundColor: C.primary, borderRadius: 3 },
-  check: { width: 24, height: 24, borderRadius: 8, borderWidth: 1.8, borderColor: C.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff' },
+  check: { width: 24, height: 24, borderRadius: 8, borderWidth: 1.8, borderColor: C.faint, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card2 },
 });

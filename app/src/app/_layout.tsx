@@ -6,7 +6,7 @@ import { StoreProvider } from '../lib/store';
 export default function RootLayout() {
   return (
     <StoreProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
       </Stack>
     </StoreProvider>

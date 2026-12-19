@@ -4,7 +4,7 @@ export type IconName =
   | 'path' | 'calendar' | 'award' | 'book' | 'user' | 'back' | 'edit' | 'check' | 'plus' | 'chevron' | 'link' | 'share' | 'sync' | 'bell';
 
 /** Jeu d’icônes linéaires minimal, dessiné pour l’app. */
-export function Icon({ name, size = 22, color = '#14141A', stroke = 1.8 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
+export function Icon({ name, size = 22, color = '#F2F2F7', stroke = 1.8 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
   const p = { stroke: color, strokeWidth: stroke, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
