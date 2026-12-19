@@ -4,6 +4,7 @@ import { JourneyPicker } from '../components/JourneyPicker';
 import { Button, Card, Field, Label, P, Screen, isValidDate, today } from '../components/ui';
 import { DateField } from '../components/forms';
 import { celebrate } from '../lib/feedback';
+import { ensurePermission } from '../lib/notifications';
 import { useStore } from '../lib/store';
 import { Country, MobilityMode } from '../lib/types';
 
@@ -23,6 +24,7 @@ export default function Onboarding() {
       id: 'profile', country, mode, partnerCountry: partner, startDate, discipline, institution, doctoralSchool, supervisor, thesisTitle: '', generalRegulation: '',
     });
     router.replace('/parcours');
+    ensurePermission(true);
     setTimeout(() => celebrate({ title: 'Ton parcours est prêt', subtitle: 'Chaque étape t’attend, avec son mode d’emploi. Commence par la première.', big: true }), 600);
   };
 

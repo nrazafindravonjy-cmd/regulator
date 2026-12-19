@@ -5,6 +5,7 @@ import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '../lib/feedback';
+import { dayKey } from '../lib/ritual';
 import { Icon, IconName } from './Icon';
 
 /** Palette sombre : fond presque noir, surfaces anthracite, accent violet électrique. */
@@ -278,7 +279,12 @@ export function parseDate(input: string): string | null {
   return dt.toISOString().slice(0, 10);
 }
 export const isValidDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !isNaN(new Date(v).getTime());
-export const today = () => new Date().toISOString().slice(0, 10);
+/** Date du jour dans le fuseau de l’appareil (et non en UTC). */
+export const today = () => dayKey();
+const utc = (d: string) => { const [y, m, day] = d.split('-').map(Number); return Date.UTC(y, m - 1, day); };
+/** Nombre de jours calendaires de a à b (dates AAAA-MM-JJ). */
+export const daysBetween = (a: string, b: string) => Math.round((utc(b) - utc(a)) / 86400000);
+export const addDays = (d: string, n: number) => new Date(utc(d) + n * 86400000).toISOString().slice(0, 10);
 export function formatDate(d: string) {
   const [y, m, day] = d.split('-');
   return `${day}/${m}/${y}`;

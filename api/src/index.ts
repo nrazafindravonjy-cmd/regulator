@@ -80,11 +80,37 @@ app.post('/auth/register', async (c) => {
   return c.json({ token: await issueToken(id, 0, c.env.JWT_SECRET), recoveryCode: rec.code });
 });
 
+// Au plus 10 échecs par adresse et 100 par IP (campus derrière une même adresse) sur 15 minutes ; un succès remet le compteur de l’adresse à zéro.
+const WINDOW_MS = 15 * 60 * 1000;
+const LIMITS = { email: 10, ip: 100 };
+const attemptKeys = (c: any, email: string) => [`email:${email}`, `ip:${c.req.header('CF-Connecting-IP') ?? 'local'}`];
+async function isBlocked(db: D1Database, keys: string[]) {
+  const now = Date.now();
+  const rows = await db.prepare(`SELECT key, count FROM auth_attempts WHERE key IN (?, ?) AND reset_at > ?`).bind(keys[0], keys[1], now).all<{ key: string; count: number }>();
+  return rows.results.some((r) => r.count >= (r.key.startsWith('ip:') ? LIMITS.ip : LIMITS.email));
+}
+async function recordFailure(db: D1Database, keys: string[]) {
+  const now = Date.now();
+  const stmt = db.prepare(
+    `INSERT INTO auth_attempts (key, count, reset_at) VALUES (?, 1, ?)
+     ON CONFLICT (key) DO UPDATE SET count = CASE WHEN reset_at <= ? THEN 1 ELSE count + 1 END,
+       reset_at = CASE WHEN reset_at <= ? THEN excluded.reset_at ELSE reset_at END`,
+  );
+  await db.batch(keys.map((k) => stmt.bind(k, now + WINDOW_MS, now, now)));
+}
+const TOO_MANY = 'Trop de tentatives. Réessaie dans 15 minutes.';
+
 app.post('/auth/login', async (c) => {
   const cred = readCredentials(await c.req.json().catch(() => null));
   if ('error' in cred) return c.json({ error: 'Identifiants incorrects.' }, 401);
+  const keys = attemptKeys(c, cred.email);
+  if (await isBlocked(c.env.DB, keys)) return c.json({ error: TOO_MANY }, 429);
   const user = await findUser(c.env.DB, cred.email);
-  if (!user || !(await checkPassword(user, cred.password))) return c.json({ error: 'Identifiants incorrects.' }, 401);
+  if (!user || !(await checkPassword(user, cred.password))) {
+    await recordFailure(c.env.DB, keys);
+    return c.json({ error: 'Identifiants incorrects.' }, 401);
+  }
+  await c.env.DB.prepare('DELETE FROM auth_attempts WHERE key = ?').bind(keys[0]).run();
   return c.json({ token: await issueToken(user.id, user.token_version, c.env.JWT_SECRET) });
 });
 
@@ -93,10 +119,15 @@ app.post('/auth/reset', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { email?: string; recoveryCode?: string; newPassword?: string } | null;
   const cred = readCredentials({ email: body?.email, password: body?.newPassword });
   if ('error' in cred) return c.json({ error: cred.error }, 400);
+  const keys = attemptKeys(c, `reset:${cred.email}`);
+  if (await isBlocked(c.env.DB, keys)) return c.json({ error: TOO_MANY }, 429);
   const user = await findUser(c.env.DB, cred.email);
   const code = normalizeCode(String(body?.recoveryCode ?? ''));
   const ok = user?.recovery_hash && user.recovery_salt && timingSafeEqual(await hashPassword(code, user.recovery_salt), user.recovery_hash);
-  if (!user || !ok) return c.json({ error: 'Adresse ou code de récupération incorrect.' }, 401);
+  if (!user || !ok) {
+    await recordFailure(c.env.DB, keys);
+    return c.json({ error: 'Adresse ou code de récupération incorrect.' }, 401);
+  }
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
   const rec = await makeRecovery();
   const version = user.token_version + 1;
@@ -216,6 +247,8 @@ app.get('/s/:token', async (c) => {
 type InRecord = { id: string; kind: string; data: unknown; deleted: boolean; updatedAt: number };
 const KINDS = new Set(['profile', 'step', 'journal', 'application', 'meeting', 'chapter', 'publication', 'contact', 'expense', 'mood']);
 const MAX_BATCH = 500;
+const MAX_RECORD_BYTES = 512 * 1024;
+const PULL_PAGE = 500;
 
 /** Envoie les modifications locales ; la plus récente (updatedAt) l’emporte. */
 app.post('/sync', async (c) => {
@@ -225,6 +258,8 @@ app.post('/sync', async (c) => {
     (r) => r && typeof r.id === 'string' && r.id.length <= 100 && KINDS.has(r.kind) && Number.isFinite(r.updatedAt),
   );
   if (records.length > MAX_BATCH) return c.json({ error: `Maximum ${MAX_BATCH} enregistrements par envoi.` }, 413);
+  const encoded = records.map((r) => (r.deleted ? null : JSON.stringify(r.data ?? null)));
+  if (encoded.some((d) => d && d.length > MAX_RECORD_BYTES)) return c.json({ error: 'Un élément dépasse la taille maximale (512 Ko).' }, 413);
   if (!records.length) return c.json({ cursor: 0 });
 
   // Réserve atomiquement une plage de numéros de séquence pour cet utilisateur.
@@ -240,7 +275,7 @@ app.post('/sync', async (c) => {
      WHERE excluded.updated_at >= records.updated_at`,
   );
   await c.env.DB.batch(
-    records.map((r) => stmt.bind(userId, r.id, r.kind, r.deleted ? null : JSON.stringify(r.data), r.deleted ? 1 : 0, r.updatedAt, ++seq)),
+    records.map((r, i) => stmt.bind(userId, r.id, r.kind, encoded[i], r.deleted ? 1 : 0, r.updatedAt, ++seq)),
   );
   return c.json({ cursor: seq });
 });
@@ -250,12 +285,15 @@ app.get('/sync', async (c) => {
   const userId = c.get('userId');
   const since = Number(c.req.query('since') ?? 0) || 0;
   const { results } = await c.env.DB.prepare(
-    'SELECT id, kind, data, deleted, updated_at, seq FROM records WHERE user_id = ? AND seq > ? ORDER BY seq',
-  ).bind(userId, since).all<{ id: string; kind: string; data: string | null; deleted: number; updated_at: number; seq: number }>();
-  const cursor = results.length ? results[results.length - 1].seq : since;
+    'SELECT id, kind, data, deleted, updated_at, seq FROM records WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?',
+  ).bind(userId, since, PULL_PAGE + 1).all<{ id: string; kind: string; data: string | null; deleted: number; updated_at: number; seq: number }>();
+  const more = results.length > PULL_PAGE;
+  const page = more ? results.slice(0, PULL_PAGE) : results;
+  const cursor = page.length ? page[page.length - 1].seq : since;
   return c.json({
     cursor,
-    records: results.map((r) => ({
+    more,
+    records: page.map((r) => ({
       id: r.id, kind: r.kind, data: r.data ? JSON.parse(r.data) : null, deleted: !!r.deleted, updatedAt: r.updated_at,
     })),
   });

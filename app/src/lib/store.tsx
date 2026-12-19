@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { AppState } from 'react-native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CONTENT_VERSION, buildJourney, extendJourney } from '../content';
 import * as api from './api';
 import { newId } from './id';
-import { rescheduleReminders } from './notifications';
+import { cancelReminders, rescheduleReminders } from './notifications';
 import { dayKey } from './ritual';
 import { clearVault } from './vault';
 import { collectDeadlines, Deadline } from './deadlines';
@@ -86,14 +87,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
+  // Écriture différée : une seule sérialisation après une rafale de modifications (saisie au clavier).
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(STATE_KEY, JSON.stringify(state));
+    if (!ready) return;
+    const t = setTimeout(() => AsyncStorage.setItem(STATE_KEY, JSON.stringify(stateRef.current)), 400);
+    return () => clearTimeout(t);
   }, [state, ready]);
 
   // Jours actifs et temps de focus : gardés sur l’appareil pour le rituel quotidien.
   useEffect(() => {
     if (ready) AsyncStorage.setItem(ACTIVITY_KEY, JSON.stringify({ days: activity, log: focusLog }));
   }, [activity, focusLog, ready]);
+  // Sauvegarde immédiate quand l’app passe en arrière-plan (l’écriture différée pourrait être perdue).
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st !== 'active' && ready) AsyncStorage.setItem(STATE_KEY, JSON.stringify(stateRef.current));
+    });
+    return () => sub.remove();
+  }, [ready]);
+
   const markActive = useCallback(() => {
     const d = dayKey();
     setActivity((a) => (a.includes(d) ? a : [...a, d].slice(-400)));
@@ -112,7 +124,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const syncing$ = useRef<Promise<void> | null>(null);
   const sync = useCallback(async () => {
+    // Une seule synchronisation à la fois ; un appel pendant qu’elle tourne attend la même.
+    if (syncing$.current) return syncing$.current;
+    syncing$.current = runSync().finally(() => { syncing$.current = null; });
+    return syncing$.current;
+  }, []);
+  const runSync = async () => {
     if (!(await api.getToken())) return;
     setSyncing(true);
     setLastSyncError(null);
@@ -133,11 +152,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         return { records: merged, dirty, cursor };
       });
     } catch (e) {
-      setLastSyncError(e instanceof Error ? e.message : String(e));
+      if (e instanceof api.ApiError && e.status === 401) {
+        // Session expirée ou révoquée : on garde les données locales et on demande de se reconnecter.
+        await api.clearToken();
+        setLoggedIn(false);
+        setLastSyncError('Session expirée : reconnecte-toi pour reprendre la synchronisation. Rien n’est perdu.');
+      } else setLastSyncError(e instanceof Error ? e.message : String(e));
     } finally {
       setSyncing(false);
     }
-  }, []);
+  };
 
   // Synchronisation automatique 3 s après chaque modification.
   useEffect(() => {
@@ -194,13 +218,26 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     syncing,
     lastSyncError,
     login: async (mode, email, password) => {
+      // Un autre compte sur cet appareil : on repart d’un état vide pour ne jamais mélanger deux comptes.
+      const previous = await api.lastEmail();
       const code = await api.authenticate(mode, email, password);
+      if (previous && previous !== email.trim().toLowerCase()) {
+        await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
+        clearVault(); cancelReminders();
+        stateRef.current = EMPTY; setState(EMPTY); setActivity([]); setFocusLog({});
+      }
       setLoggedIn(true);
       await sync();
       return code;
     },
     reset: async (email, code, newPassword) => {
+      const previous = await api.lastEmail();
       const next = await api.resetPassword(email, code, newPassword);
+      if (previous && previous !== email.trim().toLowerCase()) {
+        await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
+        clearVault(); cancelReminders();
+        stateRef.current = EMPTY; setState(EMPTY); setActivity([]); setFocusLog({});
+      }
       setLoggedIn(true);
       await sync();
       return next;
@@ -209,6 +246,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await api.clearToken();
       await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
       clearVault();
+      cancelReminders();
       setState(EMPTY);
       setActivity([]);
       setFocusLog({});
@@ -229,7 +267,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       return added;
     },
     applySuggestedDates: () => {
-      const now = new Date().toISOString().slice(0, 10);
+      const now = dayKey();
       // Les dates suggérées déjà passées (étapes d’avant le début) ne sont pas reportées : elles apparaîtraient en retard.
       const todo = steps.filter((s) => !s.dueDate && s.suggestedDate && s.suggestedDate >= now && !s.hidden && s.status !== 'done');
       write(todo.map((s) => ({ id: s.id, kind: 'step' as const, data: { ...s, dueDate: s.suggestedDate } })));
@@ -239,6 +277,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       await api.clearToken();
       await AsyncStorage.multiRemove([STATE_KEY, ACTIVITY_KEY, 'documents_v1']);
       clearVault();
+      cancelReminders();
       setState(EMPTY);
       setActivity([]);
       setFocusLog({});
@@ -249,7 +288,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     focusLog,
     focusMinutes: Object.values(focusLog).reduce((a, b) => a + b, 0),
     addFocus: (min) => { const d = dayKey(); setFocusLog((l) => ({ ...l, [d]: (l[d] ?? 0) + min })); markActive(); },
-    list: <T,>(kind: ItemKind) => (lists[kind] ?? []) as T[],
+    // Copie : les écrans peuvent trier la liste sans modifier celle des autres.
+    list: <T,>(kind: ItemKind) => [...(lists[kind] ?? [])] as T[],
     saveItem: (kind, item) => { markActive(); write([{ id: item.id, kind, data: item }]); },
     deleteItem: (kind, id) => write([{ id, kind, data: null, deleted: true }]),
     saveStep: (s) => { markActive(); write([{ id: s.id, kind: 'step', data: s }]); },

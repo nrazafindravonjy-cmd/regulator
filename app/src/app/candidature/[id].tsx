@@ -1,30 +1,20 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Linking, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { DateField } from '../../components/forms';
 import { AutoSaveNote, Button, C, Card, Checkbox, Chip, Field, Label, P, RoundButton, Screen } from '../../components/ui';
 import { newId } from '../../lib/id';
 import { useStore } from '../../lib/store';
+import { useSyncedDraft } from '../../lib/useItem';
 import { APPLICATION_STATUS, Application, ApplicationStatus } from '../../lib/types';
 
 export default function CandidatureScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { applications, saveApplication, deleteApplication } = useStore();
   const stored = applications.find((a) => a.id === id);
-  const [a, setA] = useState<Application | undefined>(stored);
+  const [a, setA, discard] = useSyncedDraft<Application>(stored, saveApplication, 600);
   const [item, setItem] = useState('');
-  const first = useRef(true);
-
-  useEffect(() => {
-    if (!a && stored) setA(stored);
-  }, [stored]);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (!a) return;
-    const t = setTimeout(() => saveApplication(a), 600);
-    return () => clearTimeout(t);
-  }, [a]);
 
   if (!a) return <Screen back><P>Candidature introuvable.</P></Screen>;
   const set = <K extends keyof Application>(k: K, v: Application[K]) => setA({ ...a, [k]: v });
@@ -56,7 +46,7 @@ export default function CandidatureScreen() {
       <Field label="Notes (critères d’évaluation, contacts, référents, résultat)" value={a.notes} onChangeText={(v) => set('notes', v)} multiline style={{ minHeight: 140 }} />
       <Button kind="danger" title="Supprimer cette candidature" onPress={() => Alert.alert('Supprimer cette candidature ?', '', [
         { text: 'Annuler', style: 'cancel' },
-        { text: 'Supprimer', style: 'destructive', onPress: () => { deleteApplication(a.id); router.back(); } },
+        { text: 'Supprimer', style: 'destructive', onPress: () => { discard(); deleteApplication(a.id); router.back(); } },
       ])} />
       <AutoSaveNote />
     </Screen>

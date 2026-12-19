@@ -3,7 +3,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { DateField, NumberField } from '../components/forms';
 import { Icon } from '../components/Icon';
 import { Text } from '../components/Text';
-import { Button, C, Card, Chip, Field, Label, P, Screen, StatRow, shortDate, today } from '../components/ui';
+import { Button, C, Card, Chip, Field, Label, P, Screen, StatRow, daysBetween, shortDate, today } from '../components/ui';
 import { newId } from '../lib/id';
 import { useStore } from '../lib/store';
 import { EXPENSE_CATEGORIES, Expense } from '../lib/types';
@@ -32,7 +32,7 @@ export default function Budget() {
   const balance = entries.reduce((s, e) => s + e.amount, 0);
   const spentMonth = -entries.filter((e) => e.date.startsWith(month) && e.amount < 0).reduce((s, e) => s + e.amount, 0);
   const end = profile?.fundingEnd;
-  const monthsLeft = end ? Math.max(0, Math.round((new Date(end).getTime() - Date.now()) / (30.44 * 86400000))) : null;
+  const monthsLeft = end ? Math.max(0, Math.floor(daysBetween(t, end) / 30.44)) : null;
   const alert = monthsLeft != null && monthsLeft <= 6;
 
   const add = () => {

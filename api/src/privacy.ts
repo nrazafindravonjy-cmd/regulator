@@ -6,11 +6,15 @@ export const PRIVACY_HTML = `<!doctype html>
 <h1>Politique de confidentialité de Thésard</h1>
 <p>Thésard est une application d’organisation du parcours doctoral. Elle ne contient aucune intelligence artificielle, aucune publicité et aucun outil de mesure d’audience.</p>
 <h2>Données collectées</h2>
-<p>Ton adresse e-mail et ton mot de passe (stocké uniquement sous forme chiffrée irréversible), ainsi que les contenus que tu saisis : profil de thèse, étapes, tâches, notes, journal et candidatures. Ces données servent uniquement à les synchroniser entre tes appareils.</p>
+<p>Ton adresse e-mail et ton mot de passe (stocké uniquement sous forme chiffrée irréversible), ainsi que les contenus que tu saisis : profil de thèse, étapes, tâches, notes, journal, candidatures, réunions, chapitres, publications, contacts que tu enregistres, opérations de budget et humeur du jour. Ces données servent uniquement à les synchroniser entre tes appareils. L’humeur est une donnée personnelle sensible : elle n’est jamais partagée et tu peux simplement ne pas la renseigner.</p>
+<h2>Lien de partage</h2>
+<p>Si tu crées un lien de partage, toute personne qui le possède peut voir ton titre de thèse, ton avancement, tes chapitres et tes publications. Le journal, les notes, les réunions, le budget, les contacts et l’humeur ne sont jamais visibles. Tu peux désactiver le lien à tout moment depuis Profil ; seul un condensé chiffré du lien est stocké.</p>
+<h2>Sécurité</h2>
+<p>Les tentatives de connexion répétées sont limitées temporairement pour protéger ton compte.</p>
 <h2>Hébergement</h2>
 <p>Les données sont hébergées sur l’infrastructure Cloudflare (Workers et base D1). Elles ne sont ni vendues, ni partagées, ni utilisées à d’autres fins.</p>
 <h2>Sur ton appareil</h2>
-<p>Une copie de tes données est conservée sur ton téléphone pour fonctionner hors connexion. Les rappels sont programmés localement par le téléphone.</p>
+<p>Une copie de tes données est conservée sur ton téléphone pour fonctionner hors connexion. Les rappels sont programmés localement par le téléphone. Les documents ajoutés au coffre, ta série de jours actifs et ton temps de focus restent uniquement sur le téléphone et ne sont jamais envoyés au serveur ; ils sont effacés à la déconnexion.</p>
 <h2>Durée de conservation et suppression</h2>
 <p>Les données sont conservées tant que ton compte existe. Tu peux supprimer ton compte et toutes ses données à tout moment depuis l’application (Profil &gt; Supprimer mon compte) ; la suppression est immédiate et définitive.</p>
 <h2>Tes droits</h2>

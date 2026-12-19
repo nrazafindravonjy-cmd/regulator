@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { Icon } from '../../components/Icon';
-import { Badge, Button, C, Card, Label, P, Pill, ProgressBar, RoundButton, Screen, StatRow, shortDate } from '../../components/ui';
+import { Badge, Button, C, Card, Label, P, Pill, ProgressBar, RoundButton, Screen, StatRow, addDays, daysBetween, shortDate, today } from '../../components/ui';
 import { describeJourney } from '../../content';
 import { dailyMessage, dayKey, greeting, streakOf } from '../../lib/ritual';
 import { useStore } from '../../lib/store';
@@ -34,15 +34,15 @@ function StepLine({ step, last }: { step: Step; last: boolean }) {
 }
 
 export default function Parcours() {
-  const { steps, profile, addStep, activity, focusMinutes, list, saveItem } = useStore();
+  const { steps, profile, addStep, activity, focusMinutes, list, saveItem, loggedIn, lastSyncError } = useStore();
   const moods = list<Mood>('mood').sort((a, b) => b.date.localeCompare(a.date));
   const todayMood = moods.find((m) => m.date === dayKey());
-  const recent = moods.filter((m) => m.date >= dayKey(new Date(Date.now() - 7 * 86400000)));
+  const recent = moods.filter((m) => m.date > addDays(today(), -7));
   const lowMood = recent.length >= 3 && recent.reduce((s, m) => s + m.value, 0) / recent.length <= 2;
   const wellbeing = steps.find((s) => s.templateKey === 'bien-etre');
   const openActions = list<Meeting>('meeting').flatMap((m) => m.actions).filter((a) => !a.done).length;
   const defense = steps.find((s) => s.templateKey === 'jour-j' && s.dueDate);
-  const defenseIn = defense?.dueDate && defense.dueDate >= dayKey() ? Math.round((new Date(defense.dueDate + 'T00:00:00').getTime() - new Date(dayKey() + 'T00:00:00').getTime()) / 86400000) : null;
+  const defenseIn = defense?.dueDate && defense.dueDate >= today() ? daysBetween(today(), defense.dueDate) : null;
   const [showHidden, setShowHidden] = useState(false);
   const [openSituations, setOpenSituations] = useState(false);
   const active = steps.filter((s) => !s.hidden && s.phase !== 'situations');
@@ -50,7 +50,7 @@ export default function Parcours() {
   const progress = tasks.length ? tasks.filter((t) => t.done).length / tasks.length : 0;
   const current = active.find((s) => s.status === 'in_progress') ?? active.find((s) => s.status === 'todo');
   const nextTask = current?.tasks.find((t) => !t.done);
-  const days = profile ? Math.max(0, Math.floor((Date.now() - new Date(profile.startDate).getTime()) / 86400000)) : 0;
+  const days = profile ? Math.max(0, daysBetween(profile.startDate, today())) : 0;
   const corePhases = PHASES.filter((p) => p.id !== 'situations');
 
   const streak = streakOf(activity);
@@ -65,6 +65,13 @@ export default function Parcours() {
       subtitle={`Jour ${days + 1} de ta thèse${profile ? ` · ${describeJourney(profile)}` : ''}`}
       right={<RoundButton icon="focus" label="Lancer une séance de focus" onPress={() => router.push('/focus')} />}
     >
+      {!loggedIn && profile ? (
+        <Card style={{ backgroundColor: C.dangerSoft }} onPress={() => router.push('/login')}>
+          <Text style={{ fontSize: 16, fontWeight: '700', color: C.danger }}>Synchronisation en pause</Text>
+          <Text style={{ fontSize: 14, color: C.text, marginTop: 4 }}>{lastSyncError ?? 'Reconnecte-toi pour sauvegarder tes données sur le serveur.'} Touche ici pour te reconnecter.</Text>
+        </Card>
+      ) : null}
+
       {lowMood ? (
         <Card style={{ backgroundColor: C.warnSoft }} onPress={() => wellbeing && router.push(`/step/${wellbeing.id}`)}>
           <Text style={{ fontSize: 17, fontWeight: '700', color: C.warn }}>Ces derniers jours semblent difficiles</Text>

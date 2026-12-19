@@ -13,13 +13,17 @@ export function useFunding() {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const cached = await AsyncStorage.getItem(CACHE_KEY);
-      if (cached && alive) {
-        const c = JSON.parse(cached) as { items: Funding[]; updatedAt: number };
-        if (c.items.length) { setItems(c.items); setUpdatedAt(c.updatedAt); }
+      try {
+        const cached = await AsyncStorage.getItem(CACHE_KEY);
+        const c = cached ? (JSON.parse(cached) as { items: Funding[]; updatedAt: number }) : null;
+        if (alive && Array.isArray(c?.items) && c.items.length) { setItems(c.items); setUpdatedAt(c.updatedAt); }
+      } catch {
+        // Cache illisible : on garde la copie intégrée.
       }
       try {
-        const res = await fetch(`${await getApiUrl()}/funding`);
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 15000);
+        const res = await fetch(`${await getApiUrl()}/funding`, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
         if (!res.ok) return;
         const body = (await res.json()) as { items: Funding[]; updatedAt: number };
         if (!alive || !Array.isArray(body.items) || !body.items.length) return;

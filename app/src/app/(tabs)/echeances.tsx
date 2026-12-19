@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
-import { C, Card, Label, P, RoundButton, Screen, StatRow, today } from '../../components/ui';
+import { C, Card, Label, P, RoundButton, Screen, StatRow, addDays, today } from '../../components/ui';
 import { exportCalendar } from '../../lib/ics';
 import { Deadline } from '../../lib/deadlines';
 import { useStore } from '../../lib/store';
@@ -23,7 +23,7 @@ export default function Echeances() {
   const { deadlines } = useStore();
   const items: Item[] = deadlines;
   const t = today();
-  const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const in30 = addDays(t, 30);
   const late = items.filter((i) => i.date < t);
   const upcoming = items.filter((i) => i.date >= t);
 

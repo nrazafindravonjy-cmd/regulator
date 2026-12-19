@@ -4,12 +4,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Alert, Linking, Share, View } from 'react-native';
 import { Text } from '../../components/Text';
 import { JourneyPicker } from '../../components/JourneyPicker';
-import { Button, C, Card, Field, Label, P, Pill, Row, Screen, StatRow, isValidDate, shortDate } from '../../components/ui';
+import { Button, C, Card, Field, Label, P, Pill, Row, Screen, StatRow, daysBetween, isValidDate, shortDate, today } from '../../components/ui';
 import { describeJourney } from '../../content';
 import * as api from '../../lib/api';
 import { exportAll, exportYear } from '../../lib/export';
 import { DateField } from '../../components/forms';
 import { exportCalendar } from '../../lib/ics';
+import { ensurePermission } from '../../lib/notifications';
 import { useStore } from '../../lib/store';
 import { Profile } from '../../lib/types';
 
@@ -37,7 +38,7 @@ export default function ProfilScreen() {
     setEditThesis(false);
   };
   const initials = (profile.name || 'Moi').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  const days = Math.max(0, Math.floor((Date.now() - new Date(profile.startDate).getTime()) / 86400000));
+  const days = Math.max(0, daysBetween(profile.startDate, today()));
   const doneTasks = steps.flatMap((s) => s.tasks).filter((t) => t.done).length;
 
   const runAccount = async () => {
@@ -142,6 +143,10 @@ export default function ProfilScreen() {
       <Card>
         <Label>Échéances</Label>
         <P muted>Chaque étape a une échéance indicative calculée à partir de ta date de début et de la durée habituelle du doctorat. Tu peux les reporter toutes d’un coup comme échéances réelles, puis les ajuster une par une.</P>
+        <Button kind="secondary" small title="Activer les rappels" onPress={async () => {
+          const ok = await ensurePermission(true);
+          Alert.alert('Rappels', ok ? 'Les rappels sont activés sur cet appareil.' : 'Les notifications sont refusées. Autorise-les pour Thésard dans les réglages du téléphone.');
+        }} />
         <Button kind="secondary" small title="Appliquer les échéances suggérées" onPress={() => {
           const n = applySuggestedDates();
           Alert.alert('Échéances appliquées', `${n} étape(s) ont reçu une échéance. Les étapes déjà datées, terminées, ou dont la date suggérée est passée n’ont pas été modifiées.`);
@@ -180,7 +185,9 @@ export default function ProfilScreen() {
       <Card>
         <Label>Synchronisation</Label>
         <P muted>{syncing ? 'Synchronisation en cours…' : lastSyncError ? `Dernière erreur : ${lastSyncError}` : 'Tes données sont synchronisées automatiquement.'}</P>
-        <Button kind="secondary" small title="Synchroniser maintenant" onPress={sync} disabled={syncing} />
+        {loggedIn
+          ? <Button kind="secondary" small title="Synchroniser maintenant" onPress={sync} disabled={syncing} />
+          : <Button small title="Me reconnecter" onPress={() => router.push('/login')} />}
       </Card>
 
       <Card>

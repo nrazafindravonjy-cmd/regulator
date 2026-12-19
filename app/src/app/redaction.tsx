@@ -41,7 +41,7 @@ export default function Redaction() {
   let chart = null;
   if (start && deadline && target > 0 && ts(deadline) > ts(start)) {
     const span = ts(deadline) - ts(start);
-    const x = (d: string) => ((ts(d) - ts(start)) / span) * W;
+    const x = (d: string) => Math.min(W, Math.max(0, ((ts(d) - ts(start)) / span) * W));
     const y = (v: number) => H - (Math.min(v, target) / target) * H;
     const pts = [...dates.filter((d) => d <= t), t].map((d) => `${x(d).toFixed(1)},${y(totalAt(chapters, d)).toFixed(1)}`);
     const startTotal = totalAt(chapters, start);

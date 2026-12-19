@@ -8,6 +8,7 @@ import { Text } from '../components/Text';
 import { Backdrop, Button, C, Chip, RoundButton } from '../components/ui';
 import { celebrate, haptic } from '../lib/feedback';
 import { dayKey } from '../lib/ritual';
+import { cancelFocusEnd, scheduleFocusEnd } from '../lib/notifications';
 import { useStore } from '../lib/store';
 
 const PRESETS = [25, 50, 90];
@@ -25,6 +26,10 @@ export default function Focus() {
   const [left, setLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const endAt = useRef(0);
+  const notif = useRef<string | null>(null);
+  const stopNotif = () => { cancelFocusEnd(notif.current); notif.current = null; };
+  // Quitter l’écran abandonne la séance : on retire le rappel de fin.
+  useEffect(() => stopNotif, []);
   const breath = useRef(new Animated.Value(0)).current;
 
   const active = steps.filter((s) => !s.hidden && s.phase !== 'situations');
@@ -39,6 +44,7 @@ export default function Focus() {
       setLeft(s);
       if (s === 0) {
         setRunning(false);
+        notif.current = null;
         addFocus(minutes);
         celebrate({ title: 'Séance terminée', subtitle: `${minutes} minutes de travail concentré. Fais une vraie pause.` });
       }
@@ -58,11 +64,12 @@ export default function Focus() {
 
   const toggle = () => {
     haptic();
-    if (running) { setRunning(false); return; }
+    if (running) { setRunning(false); stopNotif(); return; }
     endAt.current = Date.now() + left * 1000;
     setRunning(true);
+    scheduleFocusEnd(new Date(endAt.current), minutes).then((id) => { notif.current = id; });
   };
-  const pick = (m: number) => { setMinutes(m); setLeft(m * 60); setRunning(false); };
+  const pick = (m: number) => { setMinutes(m); setLeft(m * 60); setRunning(false); stopNotif(); };
   const finishTask = () => {
     if (!step || !task) return;
     const tasks = step.tasks.map((t) => (t.id === task.id ? { ...t, done: true, doneAt: dayKey() } : t));

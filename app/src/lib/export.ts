@@ -1,3 +1,4 @@
+import { dayKey } from './ritual';
 import { describeJourney } from '../content';
 import { APPLICATION_STATUS, Application, JOURNAL_KINDS, JournalEntry, PHASES, Profile, Step } from './types';
 
@@ -51,7 +52,8 @@ export function exportJournal(journal: JournalEntry[], since?: string): string {
 
 /** Bilan des 12 derniers mois : étapes et tâches terminées, échéances à venir, journal. */
 export function exportYear(profile: Profile, steps: Step[], journal: JournalEntry[]): string {
-  const since = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+  const d = new Date(); d.setFullYear(d.getFullYear() - 1);
+  const since = dayKey(d);
   const active = steps.filter((s) => !s.hidden);
   const out = [`# Bilan annuel — ${profile.thesisTitle || 'Ma thèse'}`, '', `Période : du ${fr(since)} au ${new Date().toLocaleDateString('fr-FR')}`, ''];
   out.push('## Étapes terminées ou en cours', '');

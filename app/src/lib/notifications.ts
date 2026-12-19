@@ -3,18 +3,21 @@ import { Platform } from 'react-native';
 import { Deadline } from './deadlines';
 
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
+  // La fin d’une séance de focus est déjà célébrée à l’écran quand l’app est ouverte.
+  handleNotification: async (n) => ({
+    shouldShowBanner: n.request.content.data?.kind !== 'focus',
+    shouldShowList: n.request.content.data?.kind !== 'focus',
     shouldPlaySound: false,
     shouldSetBadge: false,
   }),
 });
 
-export async function ensurePermission(): Promise<boolean> {
+/** Vérifie l’autorisation ; ne la demande que si `ask` (à un moment où l’utilisateur comprend pourquoi). */
+export async function ensurePermission(ask = false): Promise<boolean> {
   if (Platform.OS === 'web') return false;
   const current = await Notifications.getPermissionsAsync();
   if (current.granted) return true;
+  if (!ask || !current.canAskAgain) return false;
   return (await Notifications.requestPermissionsAsync()).granted;
 }
 
@@ -24,10 +27,46 @@ function at9(date: string, daysBefore: number) {
   return new Date(y, m - 1, d - daysBefore, 9, 0, 0);
 }
 
+/** Supprime tous les rappels (déconnexion, suppression du compte). */
+export async function cancelReminders() {
+  lastSignature = '';
+  if (Platform.OS === 'web') return;
+  await Notifications.cancelAllScheduledNotificationsAsync().catch(() => {});
+}
+
+/** Prévient de la fin d’une séance de focus si l’app est en arrière-plan ; renvoie l’identifiant à annuler. */
+export async function scheduleFocusEnd(at: Date, minutes: number): Promise<string | null> {
+  if (Platform.OS === 'web' || !(await ensurePermission(true))) return null;
+  return Notifications.scheduleNotificationAsync({
+    content: { title: 'Séance de focus terminée', body: `${minutes} minutes de travail concentré. Fais une vraie pause.`, data: { kind: 'focus' } },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
+  }).catch(() => null);
+}
+export async function cancelFocusEnd(id: string | null) {
+  if (id && Platform.OS !== 'web') await Notifications.cancelScheduledNotificationAsync(id).catch(() => {});
+}
+
+let lastSignature = '';
+
 /** Reprogramme tous les rappels locaux à partir de la liste unique des échéances. */
 export async function rescheduleReminders(deadlines: Deadline[]) {
   if (!(await ensurePermission())) return;
-  await Notifications.cancelAllScheduledNotificationsAsync();
+  const plan = buildPlan(deadlines);
+  // Rien n’a changé depuis la dernière programmation : on évite d’annuler et de reprogrammer 60 rappels.
+  const signature = plan.map((i) => `${i.date.getTime()}|${i.title}|${i.body}`).join('\n');
+  if (signature === lastSignature) return;
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  await Promise.all(scheduled.filter((n) => n.content.data?.kind !== 'focus').map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
+  for (const i of plan) {
+    await Notifications.scheduleNotificationAsync({
+      content: { title: i.title, body: i.body },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: i.date },
+    });
+  }
+  lastSignature = signature;
+}
+
+function buildPlan(deadlines: Deadline[]) {
   const now = Date.now();
   const items: { title: string; body: string; date: Date }[] = [];
   for (const d of deadlines) {
@@ -42,10 +81,5 @@ export async function rescheduleReminders(deadlines: Deadline[]) {
   }
   // iOS limite à 64 notifications programmées : on garde les plus proches.
   const upcoming = items.filter((i) => i.date.getTime() > now).sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 60);
-  for (const i of upcoming) {
-    await Notifications.scheduleNotificationAsync({
-      content: { title: i.title, body: i.body },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: i.date },
-    });
-  }
+  return upcoming;
 }

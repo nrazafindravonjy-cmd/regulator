@@ -11,6 +11,9 @@ import { SyncRecord } from './types';
 const DEFAULT_API = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8787';
 const TOKEN_KEY = 'auth_token';
 const URL_KEY = 'api_url';
+const EMAIL_KEY = 'account_email';
+/** Adresse du dernier compte connecté sur cet appareil. */
+export const lastEmail = () => SecureStore.getItemAsync(EMAIL_KEY);
 
 export async function getApiUrl() {
   return (await SecureStore.getItemAsync(URL_KEY)) ?? DEFAULT_API;
@@ -21,18 +24,34 @@ export async function setApiUrl(url: string) {
 export const getToken = () => SecureStore.getItemAsync(TOKEN_KEY);
 export const clearToken = () => SecureStore.deleteItemAsync(TOKEN_KEY);
 
+/** Erreur HTTP avec son code (401 : session expirée ou révoquée). */
+export class ApiError extends Error {
+  constructor(message: string, public status: number) { super(message); }
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = await getToken();
-  const res = await fetch(`${await getApiUrl()}${path}`, {
+  // Délai maximal : une connexion instable ne doit pas bloquer la synchronisation indéfiniment.
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25000);
+  let res: Response;
+  try {
+    res = await fetch(`${await getApiUrl()}${path}`, {
     ...init,
+    signal: ctrl.signal,
     headers: {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init.headers ?? {}),
     },
   });
+  } catch (e) {
+    throw new ApiError(ctrl.signal.aborted ? 'Le serveur ne répond pas. Vérifie ta connexion.' : 'Connexion impossible. Tes données restent sur l’appareil et seront envoyées plus tard.', 0);
+  } finally {
+    clearTimeout(timer);
+  }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((body as { error?: string }).error ?? `Erreur ${res.status}`);
+  if (!res.ok) throw new ApiError((body as { error?: string }).error ?? `Erreur ${res.status}`, res.status);
   return body as T;
 }
 
@@ -43,6 +62,7 @@ export async function authenticate(mode: 'login' | 'register', email: string, pa
     body: JSON.stringify({ email, password }),
   });
   await SecureStore.setItemAsync(TOKEN_KEY, token);
+  await SecureStore.setItemAsync(EMAIL_KEY, email.trim().toLowerCase());
   return recoveryCode ?? null;
 }
 
@@ -53,6 +73,7 @@ export async function resetPassword(email: string, recoveryCode: string, newPass
     body: JSON.stringify({ email, recoveryCode, newPassword }),
   });
   await SecureStore.setItemAsync(TOKEN_KEY, token);
+  await SecureStore.setItemAsync(EMAIL_KEY, email.trim().toLowerCase());
   return next;
 }
 
@@ -80,10 +101,22 @@ export async function deleteAccount(password: string) {
 
 export const privacyUrl = async () => `${await getApiUrl()}/privacy`;
 
-export function pull(since: number) {
-  return call<{ records: SyncRecord[]; cursor: number }>(`/sync?since=${since}`);
+/** Récupère tout ce qui a changé depuis le curseur, page par page. */
+export async function pull(since: number) {
+  const records: SyncRecord[] = [];
+  let cursor = since;
+  for (let i = 0; i < 1000; i++) {
+    const page = await call<{ records: SyncRecord[]; cursor: number; more?: boolean }>(`/sync?since=${cursor}`);
+    records.push(...page.records);
+    cursor = page.cursor;
+    if (!page.more) break;
+  }
+  return { records, cursor };
 }
 
-export function push(records: SyncRecord[]) {
-  return call<{ cursor: number }>('/sync', { method: 'POST', body: JSON.stringify({ records }) });
+/** Envoie les modifications par lots (le serveur en accepte 500 au plus par envoi). */
+export async function push(records: SyncRecord[]) {
+  for (let i = 0; i < records.length; i += 400) {
+    await call<{ cursor: number }>('/sync', { method: 'POST', body: JSON.stringify({ records: records.slice(i, i + 400) }) });
+  }
 }

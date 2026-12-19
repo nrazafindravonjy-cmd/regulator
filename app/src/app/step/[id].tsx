@@ -8,6 +8,7 @@ import { newId } from '../../lib/id';
 import { celebrate } from '../../lib/feedback';
 import { dayKey } from '../../lib/ritual';
 import { useStore } from '../../lib/store';
+import { useSyncedDraft } from '../../lib/useItem';
 import { PHASES, Step, StepStatus, Task } from '../../lib/types';
 
 const STATUSES: { id: StepStatus; label: string; color: string }[] = [
@@ -66,19 +67,11 @@ export default function StepScreen() {
   const { id, edit } = useLocalSearchParams<{ id: string; edit?: string }>();
   const { steps, saveStep, deleteStep } = useStore();
   const stored = steps.find((s) => s.id === id);
-  const [draft, setDraft] = useState<Step | undefined>(stored);
+  const [draft, setDraft, discard] = useSyncedDraft<Step>(stored, saveStep, 600);
   const [editing, setEditing] = useState(edit === '1');
   const [newTask, setNewTask] = useState('');
   const [dueKey, setDueKey] = useState(0);
-  const first = useRef(true);
 
-  // Enregistrement automatique, 600 ms après la dernière modification.
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (!draft) return;
-    const t = setTimeout(() => saveStep(draft), 600);
-    return () => clearTimeout(t);
-  }, [draft]);
 
   if (!draft) return <Screen back><P>Étape introuvable.</P></Screen>;
   const set = <K extends keyof Step>(k: K, v: Step[K]) => setDraft({ ...draft, [k]: v });
@@ -213,7 +206,7 @@ export default function StepScreen() {
           <Button kind="secondary" title={draft.hidden ? 'Réintégrer cette étape au parcours' : 'Ignorer cette étape (ne me concerne pas)'} onPress={() => set('hidden', !draft.hidden)} />
           <Button kind="danger" title="Supprimer définitivement l’étape" onPress={() => Alert.alert('Supprimer cette étape ?', 'Cette action est irréversible.', [
             { text: 'Annuler', style: 'cancel' },
-            { text: 'Supprimer', style: 'destructive', onPress: () => { deleteStep(draft.id); router.back(); } },
+            { text: 'Supprimer', style: 'destructive', onPress: () => { discard(); deleteStep(draft.id); router.back(); } },
           ])} />
         </>
       ) : null}
