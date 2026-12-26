@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking, Image } from 'react-native';
 import { Button, Card, Field, P, C, Screen } from '../components/ui';
-import { getApiUrl, privacyUrl, setApiUrl } from '../lib/api';
+import { getApiUrl, loginHint, privacyUrl, setApiUrl } from '../lib/api';
 import { useStore } from '../lib/store';
 
 export default function Login() {
@@ -17,6 +17,8 @@ export default function Login() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { getApiUrl().then(setUrl); }, []);
+  // Après une réinstallation, l’e-mail revient de la sauvegarde ; le gestionnaire de mots de passe remplit le reste.
+  useEffect(() => { loginHint().then((e) => { if (e) setEmail((cur) => cur || e); }); }, []);
 
   const submit = async () => {
     setBusy(true);
@@ -38,11 +40,11 @@ export default function Login() {
       <Screen title="My PhD Journey" subtitle="L’app te guide à chaque étape de ton doctorat.">
         <Image source={require('../../assets/icon.png')} accessibilityIgnoresInvertColors style={{ width: 72, height: 72, borderRadius: 18, marginBottom: 16, marginLeft: 4 }} accessibilityLabel="Logo My PhD Journey" />
         <Card>
-          <Field label="Adresse e-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+          <Field label="Adresse e-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete={mode === 'register' ? 'email' : 'username'} textContentType="username" importantForAutofill="yes" />
           {mode === 'reset' ? (
             <Field label="Code de récupération" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" hint="Le code affiché à la création du compte (ou le dernier généré)." />
           ) : null}
-          <Field label={mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'} value={password} onChangeText={setPassword} secureTextEntry hint={mode !== 'login' ? '8 caractères minimum.' : undefined} />
+          <Field label={mode === 'reset' ? 'Nouveau mot de passe' : 'Mot de passe'} value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'login' ? 'current-password' : 'new-password'} textContentType={mode === 'login' ? 'password' : 'newPassword'} importantForAutofill="yes" hint={mode !== 'login' ? '8 caractères minimum.' : undefined} />
           {error ? <P style={{ color: C.danger, marginBottom: 8 }}>{error}</P> : null}
           <Button
             title={busy ? 'Patiente…' : mode === 'login' ? 'Se connecter' : mode === 'register' ? 'Créer mon compte' : 'Changer le mot de passe'}

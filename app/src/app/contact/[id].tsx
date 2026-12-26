@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Linking, View } from 'react-native';
 import { DateField, NumberField } from '../../components/forms';
 import { Text } from '../../components/Text';
-import { AutoSaveNote, Button, C, Card, Field, P, RoundButton, Screen, shortDate } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Field, P, RoundButton, Screen, shortDate, goBack } from '../../components/ui';
 import { dayKey } from '../../lib/ritual';
 import { Contact } from '../../lib/types';
 import { useItem } from '../../lib/useItem';
@@ -16,7 +16,7 @@ export default function ContactScreen() {
 
   return (
     <Screen back right={<RoundButton icon="trash" label="Supprimer" onPress={() => Alert.alert('Supprimer ce contact ?', '', [
-      { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); router.back(); } },
+      { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); goBack(); } },
     ])} />}>
       <Text style={{ fontSize: 28, fontWeight: '700', color: C.text, paddingHorizontal: 4 }}>{c.name || 'Nouveau contact'}</Text>
       <Text style={{ fontSize: 15, color: C.muted, paddingHorizontal: 4, marginTop: 4, marginBottom: 12 }}>

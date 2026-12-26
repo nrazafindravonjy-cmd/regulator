@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
-import { AutoSaveNote, Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Checkbox, Chip, Field, H1, Label, P, Pill, RoundButton, Screen, isValidDate, shortDate, goBack } from '../../components/ui';
 import { DateField } from '../../components/forms';
 import { newId } from '../../lib/id';
 import { celebrate } from '../../lib/feedback';
@@ -206,7 +206,7 @@ export default function StepScreen() {
           <Button kind="secondary" title={draft.hidden ? 'Réintégrer cette étape au parcours' : 'Ignorer cette étape (ne me concerne pas)'} onPress={() => set('hidden', !draft.hidden)} />
           <Button kind="danger" title="Supprimer définitivement l’étape" onPress={() => Alert.alert('Supprimer cette étape ?', 'Cette action est irréversible.', [
             { text: 'Annuler', style: 'cancel' },
-            { text: 'Supprimer', style: 'destructive', onPress: () => { discard(); deleteStep(draft.id); router.back(); } },
+            { text: 'Supprimer', style: 'destructive', onPress: () => { discard(); deleteStep(draft.id); goBack(); } },
           ])} />
         </>
       ) : null}

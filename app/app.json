@@ -19,7 +19,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.patrickrazafindravonjy.myphdjourney",
-      "versionCode": 1
+      "versionCode": 1,
+      "allowBackup": true
     },
     "web": {
       "favicon": "./assets/favicon.png"

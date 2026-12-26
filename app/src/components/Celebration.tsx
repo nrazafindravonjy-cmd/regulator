@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
-import { Celebration as C8, motion, onCelebrate } from '../lib/feedback';
+import { Celebration as C8, motion, onCelebrate, NATIVE_DRIVER } from '../lib/feedback';
 import { Icon } from './Icon';
 import { Text } from './Text';
 import { C } from './ui';
@@ -23,7 +23,7 @@ export function CelebrationHost() {
       if (motion.reduced) t.setValue(1); // « Réduire les animations » : on affiche sans mouvement
       else {
         t.setValue(0);
-        Animated.timing(t, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+        Animated.timing(t, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE_DRIVER }).start();
       }
       timer.current = setTimeout(() => setItem(null), c.big ? 3200 : 2200);
     });

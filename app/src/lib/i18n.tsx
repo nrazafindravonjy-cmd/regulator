@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import EN from '../i18n/en.json';
 
 /**
@@ -22,8 +22,20 @@ let current: Lang = (() => {
 })();
 export const getLang = () => current;
 
+// Cache : un même texte n’est analysé qu’une fois (les modèles coûtent cher sur de longues listes).
+const cache = new Map<string, string>();
+
 export function tr(s: string): string {
   if (current === 'fr' || !s) return s;
+  const hit = cache.get(s);
+  if (hit !== undefined) return hit;
+  const res = translate(s);
+  if (cache.size > 5000) cache.clear();
+  cache.set(s, res);
+  return res;
+}
+
+function translate(s: string): string {
   const core = s.trim();
   if (!core) return s;
   let out = dict[core];
@@ -55,8 +67,21 @@ export function trChildren(children: React.ReactNode): React.ReactNode {
 
 // Les boîtes de dialogue passent aussi par la traduction.
 const rawAlert = Alert.alert.bind(Alert);
-Alert.alert = (title, message, buttons, options) =>
-  rawAlert(tr(title ?? ""), message ? tr(message) : message, buttons?.map((b) => ({ ...b, text: b.text ? tr(b.text) : b.text })), options);
+// Sur le web (version iPhone installée depuis Safari), Alert.alert ne fait rien : les choix passent par confirm().
+const webAlert: typeof Alert.alert = (title, message, buttons) => {
+  const text = [title, message].filter(Boolean).join('\n\n');
+  const list = buttons ?? [];
+  const cancel = list.find((b) => b.style === 'cancel');
+  const action = [...list].reverse().find((b) => b.style !== 'cancel');
+  if (list.length <= 1) { window.alert(text); list[0]?.onPress?.(); return; }
+  if (window.confirm(text)) action?.onPress?.(); else cancel?.onPress?.();
+};
+Alert.alert = (title, message, buttons, options) => {
+  const t = tr(title ?? ''), m = message ? tr(message) : message;
+  const b = buttons?.map((x) => ({ ...x, text: x.text ? tr(x.text) : x.text }));
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return webAlert(t, m, b, options);
+  return rawAlert(t, m, b, options);
+};
 
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: current, setLang: () => {} });
 

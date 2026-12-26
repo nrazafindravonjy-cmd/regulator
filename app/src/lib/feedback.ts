@@ -27,3 +27,6 @@ export function onCelebrate(l: Listener) {
   listeners.add(l);
   return () => { listeners.delete(l); };
 }
+
+/** L’animation native n’existe pas sur le web : on l’y désactive pour éviter l’avertissement. */
+export const NATIVE_DRIVER = Platform.OS !== 'web';

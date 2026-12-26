@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
-import { motion } from '../lib/feedback';
+import { motion, NATIVE_DRIVER } from '../lib/feedback';
 import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Pressable, ScrollView, ScrollViewInstance, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { Icon } from '../components/Icon';
 import { Text } from '../components/Text';
-import { Backdrop, C, RoundButton } from '../components/ui';
+import { Backdrop, C, RoundButton, goBack } from '../components/ui';
 import { useStore } from '../lib/store';
 import { PHASES, Step } from '../lib/types';
 
@@ -21,7 +21,7 @@ function Pulse({ x, y }: { x: number; y: number }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     if (motion.reduced) return; // pas de pulsation infinie si l’utilisateur réduit les animations
-    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: true }));
+    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1800, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE_DRIVER }));
     loop.start();
     return () => loop.stop();
   }, []);
@@ -78,7 +78,7 @@ export default function Carte() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Backdrop />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <RoundButton icon="back" label="Retour" onPress={() => router.back()} />
+        <RoundButton icon="back" label="Retour" onPress={() => goBack()} />
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={{ fontSize: 13, color: C.muted, letterSpacing: 1.4, textTransform: 'uppercase', fontWeight: '600' }}>Carte du parcours</Text>
           <Text style={{ fontSize: 15, color: C.text, marginTop: 2 }}>{done} jalons franchis sur {active.length}</Text>

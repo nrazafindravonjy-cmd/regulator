@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { NumberField } from '../../components/forms';
 import { Text } from '../../components/Text';
-import { AutoSaveNote, Button, C, Card, Field, Label, P, ProgressBar, RoundButton, Screen, shortDate } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Field, Label, P, ProgressBar, RoundButton, Screen, shortDate, goBack } from '../../components/ui';
 import { celebrate } from '../../lib/feedback';
 import { dayKey } from '../../lib/ritual';
 import { useStore } from '../../lib/store';
@@ -26,7 +26,7 @@ export default function ChapitreScreen() {
 
   return (
     <Screen back right={<RoundButton icon="trash" label="Supprimer" onPress={() => Alert.alert('Supprimer ce chapitre ?', '', [
-      { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); router.back(); } },
+      { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); goBack(); } },
     ])} />}>
       <Text style={{ fontSize: 28, fontWeight: '700', color: C.text, paddingHorizontal: 4, marginBottom: 12 }}>{c.title}</Text>
       <Card>
@@ -52,7 +52,7 @@ export default function ChapitreScreen() {
           </Card>
         </>
       ) : null}
-      <Button kind="secondary" title="Retour à la rédaction" onPress={() => router.back()} />
+      <Button kind="secondary" title="Retour à la rédaction" onPress={() => goBack()} />
       <AutoSaveNote />
     </Screen>
   );

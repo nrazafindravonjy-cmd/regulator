@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { Button, Chip, Field, Screen, isValidDate, today } from '../../components/ui';
+import { Button, Chip, Field, Screen, isValidDate, today, goBack } from '../../components/ui';
 import { newId } from '../../lib/id';
 import { DateField } from '../../components/forms';
 import { useStore } from '../../lib/store';
@@ -30,14 +30,14 @@ export default function JournalEntryScreen() {
         style={{ minHeight: 220 }}
         placeholder={e.kind === 'reunion' ? 'Points abordés, décisions, prochaines actions, échéances…' : ''}
       />
-      <Button title="Enregistrer" disabled={!isValidDate(e.date)} onPress={() => { saveJournal(e); router.back(); }} />
+      <Button title="Enregistrer" disabled={!isValidDate(e.date)} onPress={() => { saveJournal(e); goBack(); }} />
       {existing ? (
         <Button
           kind="danger"
           title="Supprimer"
           onPress={() => Alert.alert('Supprimer cette entrée ?', '', [
             { text: 'Annuler', style: 'cancel' },
-            { text: 'Supprimer', style: 'destructive', onPress: () => { deleteJournal(e.id); router.back(); } },
+            { text: 'Supprimer', style: 'destructive', onPress: () => { deleteJournal(e.id); goBack(); } },
           ])}
         />
       ) : null}

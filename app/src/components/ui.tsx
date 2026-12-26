@@ -4,7 +4,7 @@ import React from 'react';
 import { Animated, Easing, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native';
 import { Text } from './Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { haptic, motion } from '../lib/feedback';
+import { haptic, motion, NATIVE_DRIVER } from '../lib/feedback';
 import { dayKey } from '../lib/ritual';
 import { Icon, IconName } from './Icon';
 import { getLang, tr } from '../lib/i18n';
@@ -57,6 +57,9 @@ export function Backdrop() {
  * Écran type : grand titre avec son écho en filigrane, sous-titre, action à droite,
  * retour optionnel, contenu défilant.
  */
+/** Retour : sans historique (lien direct, page rechargée), on revient à l’accueil au lieu de rester bloqué. */
+export const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
+
 export function Screen({ title, subtitle, back, right, children, scroll = true }: {
   title?: string;
   subtitle?: string;
@@ -69,7 +72,7 @@ export function Screen({ title, subtitle, back, right, children, scroll = true }
   const head = (
     <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 52 }}>
-        {back ? <RoundButton icon="back" onPress={() => router.back()} label="Retour" /> : <View />}
+        {back ? <RoundButton icon="back" onPress={goBack} label="Retour" /> : <View />}
         {right ?? null}
       </View>
       {title ? (
@@ -249,7 +252,7 @@ export function Checkbox({ checked, onPress }: { checked: boolean; onPress: () =
   const press = () => {
     haptic(checked ? 'tap' : 'success');
     scale.setValue(0.7);
-    Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: true }).start();
+    Animated.spring(scale, { toValue: 1, friction: 4, tension: 160, useNativeDriver: NATIVE_DRIVER }).start();
     onPress();
   };
   return (
@@ -266,7 +269,7 @@ export function Appear({ children, delay = 0 }: { children: React.ReactNode; del
   const t = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
     if (motion.reduced) { t.setValue(1); return; }
-    Animated.timing(t, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+    Animated.timing(t, { toValue: 1, duration: 420, delay, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE_DRIVER }).start();
   }, []);
   return <Animated.View style={{ opacity: t, transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [14, 0] }) }] }}>{children}</Animated.View>;
 }

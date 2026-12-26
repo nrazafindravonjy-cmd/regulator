@@ -4,7 +4,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { DateField } from '../../components/forms';
 import { Icon } from '../../components/Icon';
 import { Text } from '../../components/Text';
-import { AutoSaveNote, Button, C, Card, Checkbox, Field, Label, P, RoundButton, Screen, shortDate } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Checkbox, Field, Label, P, RoundButton, Screen, shortDate, goBack } from '../../components/ui';
 import { celebrate } from '../../lib/feedback';
 import { newId } from '../../lib/id';
 import { Meeting } from '../../lib/types';
@@ -20,7 +20,7 @@ export default function ReunionScreen() {
 
   const del = () => Alert.alert('Supprimer cette réunion ?', '', [
     { text: 'Annuler', style: 'cancel' },
-    { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); router.back(); } },
+    { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); goBack(); } },
   ]);
 
   return (

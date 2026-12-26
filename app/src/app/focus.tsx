@@ -1,12 +1,11 @@
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 import { Text } from '../components/Text';
-import { Backdrop, Button, C, Chip, RoundButton } from '../components/ui';
-import { celebrate, haptic, motion } from '../lib/feedback';
+import { Backdrop, Button, C, Chip, RoundButton, goBack } from '../components/ui';
+import { celebrate, haptic, motion, NATIVE_DRIVER } from '../lib/feedback';
 import { dayKey } from '../lib/ritual';
 import { cancelFocusEnd, scheduleFocusEnd } from '../lib/notifications';
 import { useStore } from '../lib/store';
@@ -59,8 +58,8 @@ export default function Focus() {
   useEffect(() => {
     if (!running || motion.reduced) { breath.stopAnimation(); breath.setValue(0); return; }
     const loop = Animated.loop(Animated.sequence([
-      Animated.timing(breath, { toValue: 1, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
-      Animated.timing(breath, { toValue: 0, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      Animated.timing(breath, { toValue: 1, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
+      Animated.timing(breath, { toValue: 0, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: NATIVE_DRIVER }),
     ]));
     loop.start();
     return () => loop.stop();
@@ -90,7 +89,7 @@ export default function Focus() {
     <View style={{ flex: 1, backgroundColor: C.bg }}>
       <Backdrop />
       <View style={{ paddingTop: insets.top + 8, paddingHorizontal: 20, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <RoundButton icon="back" label="Quitter le focus" onPress={() => router.back()} />
+        <RoundButton icon="back" label="Quitter le focus" onPress={() => goBack()} />
         <Text style={{ fontSize: 13, color: C.muted, letterSpacing: 1.4, textTransform: 'uppercase', fontWeight: '600' }}>Mode focus</Text>
       </View>
 

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Alert, Linking, View } from 'react-native';
 import { DateField } from '../../components/forms';
 import { Text } from '../../components/Text';
-import { AutoSaveNote, Button, C, Card, Chip, Field, Label, P, RoundButton, Screen } from '../../components/ui';
+import { AutoSaveNote, Button, C, Card, Chip, Field, Label, P, RoundButton, Screen, goBack } from '../../components/ui';
 import { celebrate } from '../../lib/feedback';
 import { PUBLICATION_STATUS, Publication, PublicationStatus } from '../../lib/types';
 import { useItem } from '../../lib/useItem';
@@ -24,7 +24,7 @@ export default function PublicationScreen() {
 
   return (
     <Screen back right={<RoundButton icon="trash" label="Supprimer" onPress={() => Alert.alert('Supprimer ?', '', [
-      { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); router.back(); } },
+      { text: 'Annuler', style: 'cancel' }, { text: 'Supprimer', style: 'destructive', onPress: () => { remove(); goBack(); } },
     ])} />}>
       <Text style={{ fontSize: 28, fontWeight: '700', color: C.text, paddingHorizontal: 4, marginBottom: 12 }}>{p.title || (article ? 'Nouvel article' : 'Nouvelle conférence')}</Text>
       <Card>

@@ -18,7 +18,11 @@ export const lastEmail = () => SecureStore.getItemAsync(EMAIL_KEY);
 /** Serveur + e-mail : changer de serveur avec le même e-mail est aussi un autre compte (autre curseur). */
 export const lastAccount = () => SecureStore.getItemAsync(ACCOUNT_KEY);
 export const accountId = async (email: string) => `${await getApiUrl()}|${email.trim().toLowerCase()}`;
+// L’e-mail (pas le jeton) est aussi gardé hors du coffre : la sauvegarde Android le restaure après une réinstallation.
+const HINT_KEY = 'login_hint';
+export const loginHint = () => AsyncStorage.getItem(HINT_KEY).catch(() => null);
 async function remember(token: string, email: string) {
+  await AsyncStorage.setItem(HINT_KEY, email.trim().toLowerCase()).catch(() => {});
   await SecureStore.setItemAsync(TOKEN_KEY, token);
   await SecureStore.setItemAsync(EMAIL_KEY, email.trim().toLowerCase());
   await SecureStore.setItemAsync(ACCOUNT_KEY, await accountId(email));

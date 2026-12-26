@@ -3,7 +3,8 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { Deadline } from './deadlines';
 
-Notifications.setNotificationHandler({
+// Sur le web, les notifications n’existent pas : on n’installe rien (évite les avertissements).
+if (Platform.OS !== 'web') Notifications.setNotificationHandler({
   // La fin d’une séance de focus est déjà célébrée à l’écran quand l’app est ouverte.
   handleNotification: async (n) => ({
     shouldShowBanner: n.request.content.data?.kind !== 'focus',
