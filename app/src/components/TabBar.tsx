@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, IconName } from './Icon';
 import { C } from './ui';
 
-const ICONS: Record<string, IconName> = { parcours: 'path', echeances: 'calendar', bourses: 'award', journal: 'book', profil: 'user' };
+const ICONS: Record<string, IconName> = { parcours: 'home', these: 'path', bourses: 'award', journal: 'book', profil: 'user' };
 
 // API actuelle d’expo-router : plus d’objet `navigation`, mais `emitter` et `navigateToTab(clé)`.
 type Props = BottomTabBarProps;

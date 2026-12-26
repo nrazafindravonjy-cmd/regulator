@@ -4,7 +4,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { sign, verify } from 'hono/jwt';
 
-type Env = { DB: D1Database; JWT_SECRET: string; ADMIN_TOKEN?: string };
+type Env = { DB: D1Database; JWT_SECRET: string; ADMIN_TOKEN?: string; ASSETS?: Fetcher };
 type Vars = { userId: string };
 
 const app = new Hono<{ Bindings: Env; Variables: Vars }>();
@@ -69,6 +69,15 @@ function readCredentials(body: unknown) {
 }
 
 app.get('/', (c) => c.json({ ok: true }));
+
+// Version web installable (iPhone via Safari) : fichiers statiques sous /app, repli sur index.html.
+app.get('/app', (c) => c.redirect('/app/', 301));
+app.get('/app/*', async (c) => {
+  if (!c.env.ASSETS) return c.notFound();
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  if (res.status !== 404) return res;
+  return c.env.ASSETS.fetch(new Request(new URL('/app/', c.req.url)));
+});
 
 app.post('/auth/register', async (c) => {
   const cred = readCredentials(await c.req.json().catch(() => null));

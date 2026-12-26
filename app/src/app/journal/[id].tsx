@@ -14,7 +14,7 @@ export default function JournalEntryScreen() {
   const [e, setE] = useState<JournalEntry>(existing ?? { id: newId(), date: today(), kind: 'reunion', title: '', body: '' });
 
   return (
-    <Screen back title={existing ? 'Entrée' : 'Nouvelle'} subtitle="Journal de thèse">
+    <Screen back title={existing ? 'Entrée' : 'Nouvelle'} subtitle="Note ce que tu as fait aujourd’hui.">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 8 }}>
         {(Object.keys(JOURNAL_KINDS) as JournalEntry['kind'][]).map((k) => (
           <Chip key={k} label={JOURNAL_KINDS[k]} active={e.kind === k} onPress={() => setE({ ...e, kind: k })} />

@@ -22,12 +22,12 @@ export function greeting(name?: string) {
 }
 
 const MESSAGES = [
-  'Une tâche à la fois : c’est comme ça qu’une thèse s’écrit.',
+  'Une thèse avance une tâche à la fois.',
   'Avancer un peu chaque jour vaut mieux qu’un grand effort rare.',
-  'Ce que tu fais aujourd’hui, ton toi de la soutenance te remerciera.',
+  'Ton travail d’aujourd’hui prépare ta soutenance.',
   'Note ce que tu as appris, même si la journée semble vide.',
-  'Les blocages font partie du chemin : écris-les dans le journal.',
+  'Écris tes blocages dans le journal.',
   'Une séance de focus courte suffit pour relancer la machine.',
-  'Relis ta question de recherche : elle guide chaque choix.',
+  'Ta question de recherche guide chaque choix. Relis-la.',
 ];
 export const dailyMessage = () => MESSAGES[Math.floor(Date.now() / 86400000) % MESSAGES.length];

@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, View } from 'react-native';
-import { usePaged } from '../../components/forms';
-import { Text } from '../../components/Text';
-import { C, Card, Label, P, RoundButton, Screen, StatRow, addDays, today } from '../../components/ui';
-import { exportCalendar } from '../../lib/ics';
-import { Deadline } from '../../lib/deadlines';
-import { useStore } from '../../lib/store';
+import { usePaged } from '../components/forms';
+import { Text } from '../components/Text';
+import { C, Card, Label, P, RoundButton, Screen, StatRow, addDays, today } from '../components/ui';
+import { exportCalendar } from '../lib/ics';
+import { Deadline } from '../lib/deadlines';
+import { useStore } from '../lib/store';
 
 type Item = Deadline;
 const M = ['JANV', 'FÉVR', 'MARS', 'AVR', 'MAI', 'JUIN', 'JUIL', 'AOÛT', 'SEPT', 'OCT', 'NOV', 'DÉC'];
@@ -40,7 +40,7 @@ export default function Echeances() {
   );
 
   return (
-    <Screen title="Échéances" right={<RoundButton icon="share" label="Exporter vers l’agenda" onPress={() => exportCalendar(deadlines).then((m) => m && Alert.alert('Agenda', m))} />} subtitle="Tout ce qui est daté, au même endroit">
+    <Screen title="Échéances" right={<RoundButton icon="share" label="Exporter vers l’agenda" onPress={() => exportCalendar(deadlines).then((m) => m && Alert.alert('Agenda', m))} />} back subtitle="Tes dates à venir et en retard.">
       <StatRow items={[
         { value: late.length, label: 'en retard' },
         { value: upcoming.filter((i) => i.date <= in30).length, label: 'sous 30 jours' },

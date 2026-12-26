@@ -29,7 +29,7 @@ export default function Publications() {
   );
 
   return (
-    <Screen back title="Publications" subtitle="Articles et conférences, de l’idée à l’acceptation">
+    <Screen back title="Publications" subtitle="Suis tes articles et tes conférences.">
       <StatRow items={[
         { value: all.filter((p) => p.type === 'article' && (p.status === 'accepte' || p.status === 'publie')).length, label: 'articles acceptés' },
         { value: all.filter((p) => p.status === 'soumis' || p.status === 'revision').length, label: 'en attente' },

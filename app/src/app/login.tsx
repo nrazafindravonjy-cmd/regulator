@@ -35,7 +35,7 @@ export default function Login() {
   };
 
   return (
-      <Screen title="My PhD Journey" subtitle="Chaque étape du doctorat, expliquée et suivie.">
+      <Screen title="My PhD Journey" subtitle="L’app te guide à chaque étape de ton doctorat.">
         <Image source={require('../../assets/icon.png')} accessibilityIgnoresInvertColors style={{ width: 72, height: 72, borderRadius: 18, marginBottom: 16, marginLeft: 4 }} accessibilityLabel="Logo My PhD Journey" />
         <Card>
           <Field label="Adresse e-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />

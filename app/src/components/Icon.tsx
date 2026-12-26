@@ -2,7 +2,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 export type IconName =
   | 'map' | 'focus' | 'flame' | 'people' | 'pen' | 'doc' | 'folder' | 'wallet' | 'chart' | 'trash' | 'contact'
-  | 'path' | 'calendar' | 'award' | 'book' | 'user' | 'back' | 'edit' | 'check' | 'plus' | 'chevron' | 'link' | 'share' | 'sync' | 'bell';
+  | 'path' | 'calendar' | 'award' | 'book' | 'user' | 'back' | 'edit' | 'check' | 'plus' | 'chevron' | 'link' | 'share' | 'sync' | 'bell' | 'home' | 'gear' | 'camera';
 
 /** Jeu d’icônes linéaires minimal, dessiné pour l’app. */
 export function Icon({ name, size = 22, color = '#F2F2F7', stroke = 1.8 }: { name: IconName; size?: number; color?: string; stroke?: number }) {
@@ -33,6 +33,9 @@ export function Icon({ name, size = 22, color = '#F2F2F7', stroke = 1.8 }: { nam
       {name === 'chart' && <Path d="M4 20V10M10 20V4M16 20v-7M22 20H2" {...p} />}
       {name === 'trash' && <Path d="M4.5 6.5h15M9.5 6.5V4h5v2.5M6.5 6.5l1 14h9l1-14" {...p} />}
       {name === 'contact' && (<><Rect x="4" y="3" width="16" height="18" rx="3" {...p} /><Circle cx="12" cy="10" r="2.8" {...p} /><Path d="M7.5 17.5a4.5 4.5 0 0 1 9 0" {...p} /></>)}
+      {name === 'home' && <Path d="M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-4v-6h-5v6h-4A1.5 1.5 0 0 1 4 19z" {...p} />}
+      {name === 'gear' && (<><Circle cx="12" cy="12" r="3" {...p} /><Path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" {...p} /></>)}
+      {name === 'camera' && (<><Path d="M3.5 8.5a2 2 0 0 1 2-2h2l1.5-2h6l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" {...p} /><Circle cx="12" cy="13" r="3.5" {...p} /></>)}
       {name === 'bell' && <Path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" {...p} />}
     </Svg>
   );

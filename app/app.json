@@ -38,6 +38,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#0E0E13"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "My PhD Journey utilise tes photos pour ta photo de profil.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "scheme": "myphdjourney",

@@ -22,7 +22,7 @@ export default function Reunions() {
   const row = (m: Meeting, i: number, arr: Meeting[]) => {
     const open = m.actions.filter((a) => !a.done).length;
     return <ItemRow key={m.id} title={m.with ? `Avec ${m.with}` : 'Réunion'} date={m.date}
-      subtitle={open ? `${open} action${open > 1 ? 's' : ''} à faire` : m.decisions.split('\n')[0] || 'Aucune décision notée'}
+      subtitle={open ? `${open} action${open > 1 ? 's' : ''} à faire` : m.decisions.split('\n')[0] || 'Tu n’as noté aucune décision.'}
       onPress={() => router.push(`/reunion/${m.id}`)} last={i === arr.length - 1} />;
   };
 

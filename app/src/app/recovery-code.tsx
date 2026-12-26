@@ -9,7 +9,7 @@ export default function RecoveryCode() {
   // Page rouverte sans code (rechargement, lien direct) : rien à afficher, on repart.
   if (!code) return <Redirect href="/" />;
   return (
-    <Screen title="Code" subtitle="Ton code de récupération">
+    <Screen title="Code" subtitle="Garde ce code en lieu sûr.">
       <P>Ce code est le seul moyen de retrouver ton compte si tu oublies ton mot de passe. Il ne sera plus jamais affiché.</P>
       <Card style={{ marginTop: 16, alignItems: 'center' }}>
         <Text selectable style={{ fontSize: 24, fontWeight: '700', letterSpacing: 2, color: C.link }}>{code}</Text>

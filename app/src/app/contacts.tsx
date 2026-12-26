@@ -25,7 +25,7 @@ export default function Contacts() {
   };
 
   return (
-    <Screen back title="Contacts" subtitle="Encadrement, comité, rapporteurs, secrétariats">
+    <Screen back title="Contacts" subtitle="Garde les coordonnées de ton encadrement et de ton comité.">
       <Card><Button title="Ajouter un contact" onPress={create} /></Card>
       {due.length ? <View style={{ paddingHorizontal: 6, marginTop: 8 }}><Label>À relancer</Label></View> : null}
       {due.length ? <ListCard empty="">{due.map(row)}</ListCard> : null}

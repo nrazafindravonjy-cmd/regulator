@@ -20,7 +20,7 @@ export default function ContactScreen() {
     ])} />}>
       <Text style={{ fontSize: 28, fontWeight: '700', color: C.text, paddingHorizontal: 4 }}>{c.name || 'Nouveau contact'}</Text>
       <Text style={{ fontSize: 15, color: C.muted, paddingHorizontal: 4, marginTop: 4, marginBottom: 12 }}>
-        {c.lastContact ? `Dernier échange le ${shortDate(c.lastContact)}` : 'Aucun échange noté'}{next ? ` · relance le ${shortDate(next)}` : ''}
+        {c.lastContact ? `Dernier échange le ${shortDate(c.lastContact)}` : 'Tu n’as noté aucun échange.'}{next ? ` · relance le ${shortDate(next)}` : ''}
       </Text>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 4 }}>
         <View style={{ flex: 1 }}><Button title="Échange aujourd’hui" onPress={() => set('lastContact', dayKey())} /></View>

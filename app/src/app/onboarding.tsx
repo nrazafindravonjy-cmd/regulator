@@ -37,7 +37,7 @@ export default function Onboarding() {
   };
 
   return (
-    <Screen title="Bienvenue" subtitle="Construisons ton parcours de thèse">
+    <Screen title="Bienvenue" subtitle="Choisis ton pays et ton type de thèse.">
       <P muted style={{ paddingHorizontal: 4, marginBottom: 12 }}>L’app génère toutes les étapes du doctorat adaptées à ton pays. Tu pourras ensuite tout modifier et ajouter les règles de ton établissement.</P>
       <JourneyPicker country={country} mode={mode} partner={partner} onChange={(v) => { setCountry(v.country); setMode(v.mode); setPartner(v.partner); }} />
       <Card>

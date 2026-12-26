@@ -90,6 +90,8 @@ export type Profile = {
   country: Country;
   /** Nom affiché (facultatif). */
   name?: string;
+  /** Photo (data URI JPEG, ~256 px) ou avatar prédéfini « preset:N ». */
+  avatar?: string;
   mode?: MobilityMode;
   /** Pays partenaire (cotutelle) ou pays d’arrivée (transfert). */
   partnerCountry?: Country | null;

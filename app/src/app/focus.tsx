@@ -112,7 +112,7 @@ export default function Focus() {
           </Svg>
           <Pressable onPress={toggle} style={{ alignItems: 'center' }} accessibilityRole="button" accessibilityLabel={`${running ? 'Mettre en pause' : 'Démarrer'} la séance, ${Math.ceil(left / 60)} minutes restantes`}>
             <Text style={{ fontSize: 56, fontWeight: '800', color: C.text, fontVariant: ['tabular-nums'] }}>{mmss(left)}</Text>
-            <Text style={{ fontSize: 14, color: C.muted, marginTop: 2 }}>{running ? 'Toucher pour mettre en pause' : left === minutes * 60 ? 'Toucher pour commencer' : 'En pause'}</Text>
+            <Text style={{ fontSize: 14, color: C.muted, marginTop: 2 }}>{running ? 'Touche ici pour mettre en pause' : left === minutes * 60 ? 'Touche ici pour commencer' : 'En pause'}</Text>
           </Pressable>
         </View>
 

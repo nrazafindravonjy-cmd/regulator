@@ -1,32 +1,25 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Alert, Linking, Share, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { Alert, Pressable, View } from 'react-native';
 import { Text } from '../../components/Text';
+import { Avatar, AVATAR_PRESETS } from '../../components/Avatar';
+import { Icon } from '../../components/Icon';
 import { JourneyPicker } from '../../components/JourneyPicker';
-import { Button, C, Card, Field, Label, P, Pill, Row, Screen, StatRow, daysBetween, isValidDate, shortDate, today } from '../../components/ui';
+import { Button, C, Card, Field, Label, Pill, RoundButton, Row, Screen, StatRow, daysBetween, isValidDate, shortDate, today } from '../../components/ui';
 import { describeJourney } from '../../content';
-import * as api from '../../lib/api';
-import { exportAll, exportYear } from '../../lib/export';
 import { DateField } from '../../components/forms';
-import { exportCalendar } from '../../lib/ics';
-import { shareTextFile } from '../../lib/shareFile';
-import { ensurePermission } from '../../lib/notifications';
 import { useStore } from '../../lib/store';
 import { Profile } from '../../lib/types';
 
-type Pending = null | 'password' | 'recovery' | 'delete';
-
 export default function ProfilScreen() {
   const store = useStore();
-  const { profile, steps, journal, applications, saveProfile, updateJourney, applySuggestedDates, sync, syncing, lastSyncError, logout, wipeLocal, deadlines, loggedIn } = store;
+  const { profile, steps, applications, saveProfile, updateJourney } = store;
   const [p, setP] = useState<Profile | null>(profile);
   const [editJourney, setEditJourney] = useState(false);
   const [editThesis, setEditThesis] = useState(false);
-  const [pending, setPending] = useState<Pending>(null);
-  const [pwd, setPwd] = useState('');
-  const [newPwd, setNewPwd] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   useEffect(() => setP(profile), [profile]);
   if (!p || !profile) return null;
   const set = (k: keyof Profile) => (v: string) => setP({ ...p, [k]: v });
@@ -38,46 +31,50 @@ export default function ProfilScreen() {
     else saveProfile(p);
     setEditThesis(false);
   };
-  const initials = (profile.name || 'Moi').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+  const setAvatar = (avatar: string) => { saveProfile({ ...profile, avatar }); setPicking(false); };
+  const pickPhoto = async () => {
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+    if (res.canceled || !res.assets[0]) return;
+    try {
+      // Une petite image (256 px) reste légère à synchroniser.
+      const out = await manipulateAsync(res.assets[0].uri, [{ resize: { width: 256, height: 256 } }], { compress: 0.7, format: SaveFormat.JPEG, base64: true });
+      if (out.base64) setAvatar(`data:image/jpeg;base64,${out.base64}`);
+    } catch (e) { Alert.alert('Photo impossible', e instanceof Error ? e.message : String(e)); }
+  };
   const days = Math.max(0, daysBetween(profile.startDate, today()));
   const doneTasks = steps.flatMap((s) => s.tasks).filter((t) => t.done).length;
 
-  const runAccount = async () => {
-    setBusy(true);
-    try {
-      if (pending === 'password') {
-        await api.changePassword(pwd, newPwd);
-        Alert.alert('Mot de passe modifié', 'Tes autres appareils devront se reconnecter.');
-      } else if (pending === 'recovery') {
-        const code = await api.regenerateRecovery(pwd);
-        router.push({ pathname: '/recovery-code', params: { code } });
-      } else if (pending === 'delete') {
-        await api.deleteAccount(pwd);
-        await wipeLocal();
-        router.replace('/login');
-      }
-      setPending(null);
-      setPwd('');
-      setNewPwd('');
-    } catch (e) {
-      Alert.alert('Erreur', e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
-    <Screen title="Profil" subtitle={`${profile.name || 'Doctorant·e'} · thèse débutée le ${shortDate(profile.startDate)}`}>
+    <Screen title="Profil" subtitle={`Ta thèse a commencé le ${shortDate(profile.startDate)}.`} right={<RoundButton icon="gear" label="Réglages" onPress={() => router.push('/reglages')} />}>
       <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <LinearGradient colors={[C.primary, '#9C8CFF']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: C.onPrimary, fontSize: 24, fontWeight: '600' }}>{initials}</Text>
-        </LinearGradient>
+        <Pressable accessibilityRole="button" accessibilityLabel="Changer ma photo de profil" onPress={() => setPicking(!picking)}>
+          <Avatar name={profile.name} avatar={profile.avatar} />
+          <View style={{ position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: C.card2, borderWidth: 2, borderColor: C.card, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="camera" size={14} color={C.text} />
+          </View>
+        </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 22, fontWeight: '600', color: C.text, letterSpacing: -0.5 }} numberOfLines={1}>{profile.name || 'Ajoute ton nom'}</Text>
           <Text style={{ fontSize: 14, color: C.muted, marginVertical: 4 }} numberOfLines={1}>{[profile.discipline, profile.institution].filter(Boolean).join(' · ') || 'Discipline · établissement'}</Text>
           <Pill label={describeJourney(profile)} />
         </View>
       </Card>
+
+      {picking ? (
+        <Card>
+          <Label action="Fermer" onAction={() => setPicking(false)}>Photo de profil</Label>
+          <Button small title="Choisir une photo" onPress={pickPhoto} />
+          <Text style={{ fontSize: 14, color: C.muted, marginTop: 16, marginBottom: 10 }}>Tu peux aussi choisir une couleur.</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
+            {AVATAR_PRESETS.map((_, i) => (
+              <Pressable key={i} accessibilityRole="button" accessibilityLabel={`Avatar couleur ${i + 1}`} onPress={() => setAvatar(`preset:${i}`)}
+                style={{ borderRadius: 28, borderWidth: 2, borderColor: profile.avatar === `preset:${i}` || (!profile.avatar && i === 0) ? C.text : 'transparent', padding: 2 }}>
+                <Avatar name={profile.name} avatar={`preset:${i}`} size={48} />
+              </Pressable>
+            ))}
+          </View>
+        </Card>
+      ) : null}
 
       <StatRow items={[
         { value: days, label: 'jours de thèse' },
@@ -141,99 +138,9 @@ export default function ProfilScreen() {
         )}
       </Card>
 
-      <Card>
-        <Label>Échéances</Label>
-        <P muted>Chaque étape a une échéance indicative calculée à partir de ta date de début et de la durée habituelle du doctorat. Tu peux les reporter toutes d’un coup comme échéances réelles, puis les ajuster une par une.</P>
-        <Button kind="secondary" small title="Activer les rappels" onPress={async () => {
-          const ok = await ensurePermission(true);
-          Alert.alert('Rappels', ok ? 'Les rappels sont activés sur cet appareil.' : 'Les notifications sont refusées. Autorise-les pour My PhD Journey dans les réglages du téléphone.');
-        }} />
-        <Button kind="secondary" small title="Appliquer les échéances suggérées" onPress={() => {
-          const n = applySuggestedDates();
-          Alert.alert('Échéances appliquées', `${n} étape(s) ont reçu une échéance. Les étapes déjà datées, terminées, ou dont la date suggérée est passée n’ont pas été modifiées.`);
-        }} />
-      </Card>
-
-      <Card>
-        <Label>Exporter</Label>
-        <P muted>Fichier texte (Markdown) à ouvrir dans un traitement de texte, à joindre à un e-mail ou à un rapport annuel.</P>
-        <Button kind="secondary" small title="Bilan des 12 derniers mois" onPress={() => shareTextFile(`bilan-annuel-${today()}.md`, exportYear(profile, steps, journal), 'text/markdown', 'net.daringfireball.markdown').then((m) => m && Alert.alert('Export', m))} />
-        <Button kind="secondary" small title="Tout mon parcours" onPress={() => shareTextFile(`parcours-these-${today()}.md`, exportAll(profile, steps, journal, applications), 'text/markdown', 'net.daringfireball.markdown').then((m) => m && Alert.alert('Export', m))} />
-      </Card>
-
-      <Card>
-        <Label>Partager avec mon encadrement</Label>
-        <P muted>Un lien en lecture seule montre ton avancement, tes chapitres et tes publications. Ton journal, tes notes, ton budget, tes contacts et ton humeur ne sont jamais partagés. Synchronise d’abord pour que la page soit à jour.</P>
-        <Button kind="secondary" small title="Créer et envoyer un lien" disabled={!loggedIn} onPress={async () => {
-          try {
-            await sync();
-            const url = await api.createShareLink();
-            Share.share({ message: `Voici l’avancement de ma thèse, en lecture seule : ${url}` });
-          } catch (e) { Alert.alert('Partage impossible', e instanceof Error ? e.message : String(e)); }
-        }} />
-        <Button kind="secondary" small title="Désactiver le lien" disabled={!loggedIn} onPress={async () => {
-          try { await api.revokeShareLink(); Alert.alert('Lien désactivé', 'Le lien ne fonctionne plus. Tu pourras en créer un nouveau.'); }
-          catch (e) { Alert.alert('Erreur', e instanceof Error ? e.message : String(e)); }
-        }} />
-      </Card>
-
-      <Card>
-        <Label>Agenda</Label>
-        <P muted>Ajoute toutes tes échéances à venir dans Google Agenda, Apple Calendrier ou Outlook, avec un rappel la veille.</P>
-        <Button kind="secondary" small title="Exporter vers mon agenda" onPress={() => exportCalendar(deadlines).then((m) => m && Alert.alert('Agenda', m))} />
-      </Card>
-
-      <Card>
-        <Label>Synchronisation</Label>
-        <P muted>{syncing ? 'Synchronisation en cours…' : lastSyncError ? `Dernière erreur : ${lastSyncError}` : 'Tes données sont synchronisées automatiquement.'}</P>
-        {loggedIn
-          ? <Button kind="secondary" small title="Synchroniser maintenant" onPress={sync} disabled={syncing} />
-          : <Button small title="Me reconnecter" onPress={() => router.push('/login')} />}
-      </Card>
-
-      <Card>
-        <Label>Compte</Label>
-        {pending ? (
-          <>
-            <Field label={pending === 'password' ? 'Mot de passe actuel' : 'Mot de passe'} value={pwd} onChangeText={setPwd} secureTextEntry />
-            {pending === 'password' ? <Field label="Nouveau mot de passe" value={newPwd} onChangeText={setNewPwd} secureTextEntry hint="8 caractères minimum." /> : null}
-            {pending === 'delete' ? <P style={{ color: C.danger, marginBottom: 8 }}>Ton compte et toutes tes données seront supprimés définitivement, sur le serveur et sur cet appareil.</P> : null}
-            <Button
-              kind={pending === 'delete' ? 'danger' : 'primary'}
-              title={busy ? 'Patiente…' : pending === 'password' ? 'Changer le mot de passe' : pending === 'recovery' ? 'Générer le code' : 'Supprimer définitivement'}
-              disabled={busy || !pwd || (pending === 'password' && newPwd.length < 8)}
-              onPress={runAccount}
-            />
-            <Button kind="secondary" small title="Annuler" onPress={() => { setPending(null); setPwd(''); setNewPwd(''); }} />
-          </>
-        ) : (
-          <>
-            <Row label="Changer mon mot de passe" onPress={() => setPending('password')} />
-            <Row label="Nouveau code de récupération" onPress={() => setPending('recovery')} />
-            <Row label="Politique de confidentialité" onPress={async () => Linking.openURL(await api.privacyUrl())} last />
-            <Button kind="danger" small title="Supprimer mon compte" onPress={() => setPending('delete')} />
-          </>
-        )}
-      </Card>
-      <Button
-        kind="danger"
-        title="Se déconnecter"
-        onPress={() =>
-          // On envoie d’abord ce qui reste : se déconnecter ne doit rien perdre quand le réseau est là.
-          sync().then((ok) => {
-            const out = async () => { await logout(); router.replace('/login'); };
-            if (ok) return Alert.alert('Se déconnecter ?', 'Tout est synchronisé : tu retrouveras tes données en te reconnectant.', [
-              { text: 'Annuler', style: 'cancel' }, { text: 'Se déconnecter', onPress: out },
-            ]);
-            Alert.alert('Synchronisation impossible', 'Des modifications de cet appareil n’ont pas pu être envoyées. Te déconnecter maintenant les effacera.', [
-              { text: 'Rester connecté', style: 'cancel' }, { text: 'Se déconnecter quand même', style: 'destructive', onPress: out },
-            ]);
-          })
-        }
-      />
-      <P muted style={{ textAlign: 'center', marginTop: 12, fontSize: 12 }}>
+      <Text style={{ textAlign: 'center', marginTop: 12, fontSize: 12, color: C.muted }}>
         Les contenus de l’app sont des repères généraux : le règlement de ton établissement fait toujours foi.
-      </P>
+      </Text>
     </Screen>
   );
 }

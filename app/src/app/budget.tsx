@@ -43,7 +43,7 @@ export default function Budget() {
   };
 
   return (
-    <Screen back title="Budget" subtitle="Financement, frais de terrain et missions">
+    <Screen back title="Budget" subtitle="Suis ton financement et tes dépenses.">
       {alert ? (
         <Card style={{ backgroundColor: C.warnSoft }}>
           <Text style={{ fontSize: 17, fontWeight: '700', color: C.warn }}>{monthsLeft === 0 ? 'Ton financement se termine ce mois-ci' : `Ton financement se termine dans ${monthsLeft} mois`}</Text>

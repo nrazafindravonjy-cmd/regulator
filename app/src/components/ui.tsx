@@ -299,8 +299,8 @@ export function shortDate(d: string) {
 }
 
 const s = StyleSheet.create({
-  title: { fontSize: 46, fontWeight: '800', color: C.text, letterSpacing: -1.6 },
-  subtitle: { fontSize: 15, color: C.muted, marginTop: 4 },
+  title: { fontSize: 40, lineHeight: 46, fontWeight: '800', color: C.text, letterSpacing: -1.4 },
+  subtitle: { fontSize: 15, lineHeight: 21, color: C.muted, marginTop: 6 },
   round: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center', ...shadow },
   card: { backgroundColor: C.card, borderRadius: 28, padding: 20, marginBottom: 12, ...shadow },
   label: { fontSize: 13, fontWeight: '600', color: C.muted, letterSpacing: 1.6, textTransform: 'uppercase' },
@@ -311,8 +311,8 @@ const s = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: C.primary, marginHorizontal: -4, zIndex: 1, borderWidth: 3, borderColor: C.bg },
   badge: { width: 64, height: 64, borderRadius: 32, backgroundColor: C.card2, alignItems: 'center', justifyContent: 'center' },
   badgeGlow: { shadowColor: C.primary, shadowOpacity: 0.45, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
-  btn: { paddingVertical: 15, paddingHorizontal: 18, borderRadius: 999, alignItems: 'center', marginVertical: 5 },
-  btnSmall: { paddingVertical: 10, paddingHorizontal: 14 },
+  btn: { minHeight: 52, paddingVertical: 15, paddingHorizontal: 18, borderRadius: 999, alignItems: 'center', justifyContent: 'center', marginVertical: 6 },
+  btnSmall: { minHeight: 44, paddingVertical: 10, paddingHorizontal: 14 },
   btnText: { fontSize: 16, fontWeight: '600' },
   fieldLabel: { fontSize: 12, fontWeight: '600', color: C.muted, marginBottom: 6, letterSpacing: 1, textTransform: 'uppercase' },
   hint: { fontSize: 12, color: C.muted, marginTop: 6 },

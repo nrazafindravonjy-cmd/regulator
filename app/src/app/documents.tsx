@@ -55,7 +55,7 @@ export default function Documents() {
   ]);
 
   return (
-    <Screen back title="Documents" subtitle="Les pièces qu’on te redemande sans cesse">
+    <Screen back title="Documents" subtitle="Range ici les pièces qu’on te demande souvent.">
       <Card>
         <P muted>Ces fichiers restent uniquement sur ce téléphone : ils ne sont pas envoyés sur le serveur et ne sont pas synchronisés. Pense à les sauvegarder ailleurs.</P>
         <Label>Catégorie du prochain ajout</Label>

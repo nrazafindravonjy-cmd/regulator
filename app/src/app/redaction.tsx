@@ -69,7 +69,7 @@ export default function Redaction() {
   };
 
   return (
-    <Screen back title="Rédaction" subtitle={deadline ? `Manuscrit à finaliser vers le ${shortDate(deadline)}` : 'Date d’échéance de « Réviser et finaliser » à définir'}>
+    <Screen back title="Rédaction" subtitle={deadline ? `Ton manuscrit doit être prêt vers le ${shortDate(deadline)}.` : 'Ajoute une date à l’étape « Réviser et finaliser ».'}>
       <View style={{ flexDirection: 'row', marginBottom: 8 }}>
         {(['pages', 'mots'] as const).map((u) => <Chip key={u} label={`En ${u}`} active={unit === u} onPress={() => profile && saveProfile({ ...profile, writingUnit: u })} />)}
       </View>
