@@ -1,4 +1,5 @@
 import React from 'react';
+import { trChildren, useLang } from '../lib/i18n';
 import { StyleSheet, Text as RNText, TextProps, TextStyle } from 'react-native';
 
 const BODY: Record<string, string> = {
@@ -13,8 +14,9 @@ export function fontFor(size: number, weight?: TextStyle['fontWeight']): string 
   return BODY[w] ?? BODY['400'];
 }
 
-export function Text({ style, ...props }: TextProps) {
+export function Text({ style, children, ...props }: TextProps) {
+  useLang();
   const flat = (StyleSheet.flatten(style) ?? {}) as TextStyle;
   const { fontWeight, ...rest } = flat;
-  return <RNText {...props} style={[rest, { fontFamily: fontFor(flat.fontSize ?? 14, fontWeight) }]} />;
+  return <RNText {...props} children={trChildren(children)} style={[rest, { fontFamily: fontFor(flat.fontSize ?? 14, fontWeight) }]} />;
 }

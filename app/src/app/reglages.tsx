@@ -1,7 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Linking, Share } from 'react-native';
-import { Button, C, Card, Field, Label, P, Row, Screen, today } from '../components/ui';
+import { Button, C, Card, Chip, Field, Label, P, Row, Screen, today } from '../components/ui';
+import { useLang } from '../lib/i18n';
+import { View } from 'react-native';
 import * as api from '../lib/api';
 import { exportAll, exportYear } from '../lib/export';
 import { exportCalendar } from '../lib/ics';
@@ -17,6 +19,7 @@ export default function Reglages() {
   const [pwd, setPwd] = useState('');
   const [newPwd, setNewPwd] = useState('');
   const [busy, setBusy] = useState(false);
+  const { lang, setLang } = useLang();
   if (!profile) return null;
 
   const runAccount = async () => {
@@ -45,6 +48,13 @@ export default function Reglages() {
 
   return (
     <Screen back title="Réglages" subtitle="Rappels, exports, partage et compte.">
+      <Card>
+        <Label>Langue</Label>
+        <View style={{ flexDirection: 'row' }}>
+          <Chip label="Français" active={lang === 'fr'} onPress={() => setLang('fr')} />
+          <Chip label="English" active={lang === 'en'} onPress={() => setLang('en')} />
+        </View>
+      </Card>
       <Card>
         <Label>Échéances</Label>
         <P muted style={{ marginBottom: 14 }}>L’app propose une date pour chaque étape. Tu peux appliquer toutes ces dates d’un coup, puis les ajuster une par une.</P>

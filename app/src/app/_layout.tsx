@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { CelebrationHost } from '../components/Celebration';
 import { C } from '../components/ui';
 import { StoreProvider } from '../lib/store';
+import { LangProvider } from '../lib/i18n';
 
 export default function RootLayout() {
   const [loaded] = useFonts({
@@ -15,10 +16,12 @@ export default function RootLayout() {
   });
   if (!loaded) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (
+    <LangProvider>
     <StoreProvider>
       <StatusBar style="light" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg }, animation: 'fade_from_bottom' }} />
       <CelebrationHost />
     </StoreProvider>
+    </LangProvider>
   );
 }

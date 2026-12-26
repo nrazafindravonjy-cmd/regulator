@@ -1,3 +1,4 @@
+import { tr } from './i18n';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { Deadline } from './deadlines';
@@ -45,7 +46,7 @@ export function cancelReminders() {
 export async function scheduleFocusEnd(at: Date, minutes: number): Promise<string | null> {
   if (Platform.OS === 'web' || !(await ensurePermission(true))) return null;
   return Notifications.scheduleNotificationAsync({
-    content: { title: 'Séance de focus terminée', body: `${minutes} minutes de travail concentré. Fais une vraie pause.`, data: { kind: 'focus' } },
+    content: { title: tr('Séance de focus terminée'), body: tr(`${minutes} minutes de travail concentré. Fais une vraie pause.`), data: { kind: 'focus' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at },
   }).catch(() => null);
 }
@@ -72,7 +73,7 @@ async function doReschedule(deadlines: Deadline[]) {
   await Promise.all(scheduled.filter((n) => n.content.data?.kind !== 'focus').map((n) => Notifications.cancelScheduledNotificationAsync(n.identifier)));
   for (const i of plan) {
     await Notifications.scheduleNotificationAsync({
-      content: { title: i.title, body: i.body },
+      content: { title: tr(i.title), body: tr(i.body) },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: i.date },
     });
   }

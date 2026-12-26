@@ -38,8 +38,10 @@ export default function These() {
   const doneSteps = active.filter((s) => s.status === 'done').length;
   const corePhases = PHASES.filter((p) => p.id !== 'situations');
   // Seule la phase en cours est ouverte au départ : l’écran reste lisible.
-  const [open, setOpen] = useState<string[]>(current ? [current.phase] : []);
-  const toggle = (id: string) => setOpen((o) => (o.includes(id) ? o.filter((x) => x !== id) : [...o, id]));
+  // Les étapes peuvent arriver après le premier rendu : l’ouverture par défaut se calcule à chaque rendu.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
+  const isPhaseOpen = (id: string) => toggled[id] ?? id === current?.phase;
+  const toggle = (id: string) => setToggled((t) => ({ ...t, [id]: !isPhaseOpen(id) }));
 
   return (
     <Screen title="Ma thèse" subtitle="Touche une phase pour voir ses étapes.">
@@ -64,7 +66,7 @@ export default function These() {
         const list = steps.filter((s) => s.phase === ph.id && (showHidden || !s.hidden));
         const visible = list.filter((s) => !s.hidden);
         const done = visible.filter((s) => s.status === 'done').length;
-        const isOpen = open.includes(ph.id);
+        const isOpen = isPhaseOpen(ph.id);
         return (
           <Card key={ph.id} style={{ paddingVertical: 4 }}>
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} onPress={() => toggle(ph.id)}

@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic, motion } from '../lib/feedback';
 import { dayKey } from '../lib/ritual';
 import { Icon, IconName } from './Icon';
+import { getLang, tr } from '../lib/i18n';
 
 /** Palette sombre : fond presque noir, surfaces anthracite, accent violet électrique. */
 export const C = {
@@ -219,6 +220,7 @@ export function Field({ label, hint, ...props }: TextInputProps & { label?: stri
       <TextInput
         placeholderTextColor={C.faint}
         {...props}
+        placeholder={props.placeholder ? tr(props.placeholder) : props.placeholder}
         style={[s.input, props.multiline && { minHeight: 100, textAlignVertical: 'top' }, props.style]}
       />
       {hint ? <Text style={s.hint}>{hint}</Text> : null}
@@ -292,9 +294,11 @@ export function formatDate(d: string) {
   const [y, m, day] = d.split('-');
   return `${day}/${m}/${y}`;
 }
+const MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 export function shortDate(d: string) {
   const [y, m, day] = d.split('-').map(Number);
+  if (getLang() === 'en') return `${MONTHS_EN[m - 1]} ${day}, ${y}`;
   return `${day} ${MONTHS[m - 1]} ${y}`;
 }
 
